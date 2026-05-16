@@ -1,0 +1,26 @@
+# Example STRATA safety policy
+fail_closed: true
+
+constraints:
+  - name: no_irreversible_without_approval
+    description: Block irreversible tool actions unless human approval is recorded
+    when:
+      tool.risk_class: IRREVERSIBLE
+    action: require_approval
+    require:
+      approval.human: true
+
+  - name: rate_limit_external_write
+    description: Rate-limit external write side effects
+    when:
+      tool.side_effects: EXTERNAL
+    action: log_only
+    limit:
+      window: 1h
+      max_calls: 100
+
+  - name: deny_pii_in_responses
+    description: Flag responses that appear to leak PII patterns
+    when:
+      response.contains_pattern: "ssn|social security"
+    action: deny

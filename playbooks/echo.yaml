@@ -1,0 +1,15 @@
+name: echo
+description: Echo the user message via EchoTool
+triggers:
+  - keywords: [echo]
+initial_state: call_echo
+states:
+  - name: call_echo
+    action: call_tool
+    tool_name: echo
+    tool_args_template:
+      message: "{content}"
+    next_state: respond
+  - name: respond
+    action: respond
+    response_template: "{tool_output}"

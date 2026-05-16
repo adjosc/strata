@@ -1,0 +1,6 @@
+{"request_content":"Analyze this large dataset and produce a comprehensive report with charts","predicted_tier":3,"actual_terminal_tier":5,"outcome":"failure","trace_id":"65eaacf9-d722-4e68-8d24-d5e3a975d2b5"}
+{"request_content":"Analyze this large dataset and produce a comprehensive report with charts","predicted_tier":3,"actual_terminal_tier":5,"outcome":"failure","trace_id":"faa10fc6-0d4a-41fb-bcdd-60922d1c7302"}
+{"request_content":"hi","predicted_tier":3,"actual_terminal_tier":4,"outcome":"failure","trace_id":"feb49431-c116-4c29-8e5c-616ac57980c2"}
+{"request_content":"hi","predicted_tier":3,"actual_terminal_tier":4,"outcome":"failure","trace_id":"2e94467e-84d0-42ab-b460-c1036b4e7b07"}
+{"request_content":"hi","predicted_tier":3,"actual_terminal_tier":4,"outcome":"failure","trace_id":"9cbb3170-7075-4c08-a181-725b65fd2764"}
+{"request_content":"hi","predicted_tier":3,"actual_terminal_tier":4,"outcome":"failure","trace_id":"91634720-4df0-4f80-b0f4-3577a5851611"}

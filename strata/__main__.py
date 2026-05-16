@@ -1,0 +1,6 @@
+"""Allow `python -m strata.cli`."""
+
+from strata.cli import main
+
+if __name__ == "__main__":
+    main()

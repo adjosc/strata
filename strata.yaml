@@ -1,0 +1,36 @@
+safety:
+  policy_file: policies/default.yaml
+  fail_closed: true
+
+triage:
+  intent_classifier: heuristic
+
+memory:
+  l0_tokens: 8000
+  l1_turns: 20
+  l2_top_k: 5
+  l2_threshold: 0.78
+  l2_backend: memory
+
+tiers:
+  playbook:
+    directory: playbooks/
+  small_llm:
+    model: claude-haiku-4-5
+    max_steps: 5
+    timeout_s: 10
+  full_llm:
+    model: claude-sonnet-4-6
+    max_steps: 20
+    timeout_s: 60
+  reasoning:
+    model: claude-opus-4-7
+    extended_thinking: true
+    max_thinking_tokens: 32000
+    max_steps: 50
+    timeout_s: 600
+
+observability:
+  metrics_host: 127.0.0.1
+  metrics_port: 9090
+  log_tier_transitions: true

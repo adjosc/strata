@@ -1,0 +1,9 @@
+name: timestamp
+description: Return the current UTC timestamp
+triggers:
+  - keywords: [time, timestamp, what time]
+initial_state: respond
+states:
+  - name: respond
+    action: respond
+    response_template: "The current UTC time is {now}."

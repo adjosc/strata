@@ -1,0 +1,11 @@
+name: greeting
+description: Respond to simple greetings
+triggers:
+  - intent: meta.system
+    keywords: [hello, hi, hey, greetings]
+    min_confidence: 0.8
+initial_state: respond
+states:
+  - name: respond
+    action: respond
+    response_template: "Hello! How can I help you today?"
