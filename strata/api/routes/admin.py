@@ -9,7 +9,9 @@ import yaml
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
-from strata.api.auth import AUDIT_PATH, AuthContext, get_auth_context, log_audit, require_write
+from strata.api.types import JsonDict
+from strata.auth.deps import get_audit_logger, get_principal, require_editor
+from strata.auth.identity import Principal
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
@@ -21,7 +23,7 @@ class ConfigBody(BaseModel):
 
 
 @router.get("/config")
-async def get_config_yaml(auth: AuthContext = Depends(get_auth_context)) -> dict:
+async def get_config_yaml(principal: Principal = Depends(get_principal)) -> JsonDict:
     path = Path("strata.yaml")
     content = path.read_text(encoding="utf-8") if path.exists() else ""
     return {"path": str(path), "content": content}
@@ -30,38 +32,45 @@ async def get_config_yaml(auth: AuthContext = Depends(get_auth_context)) -> dict
 @router.put("/config/draft")
 async def save_config_draft(
     body: ConfigBody,
-    auth: AuthContext = Depends(require_write),
-) -> dict:
+    principal: Principal = Depends(require_editor),
+) -> JsonDict:
     draft = Path("data/api/config_draft.yaml")
     draft.parent.mkdir(parents=True, exist_ok=True)
     yaml.safe_load(body.content)
     draft.write_text(body.content, encoding="utf-8")
-    log_audit(auth.identity, "config_draft", "strata.yaml")
+    get_audit_logger().log_principal(
+        principal,
+        "config_draft",
+        resource={"target": "strata.yaml"},
+    )
     return {"status": "draft_saved"}
 
 
 @router.post("/config/deploy")
-async def deploy_config(auth: AuthContext = Depends(require_write)) -> dict:
+async def deploy_config(principal: Principal = Depends(require_editor)) -> JsonDict:
     draft = Path("data/api/config_draft.yaml")
     if not draft.exists():
         return {"status": "no_draft"}
     target = Path("strata.yaml")
     target.write_text(draft.read_text(encoding="utf-8"), encoding="utf-8")
     draft.unlink()
-    log_audit(auth.identity, "config_deploy", "strata.yaml")
+    get_audit_logger().log_principal(
+        principal,
+        "config_deploy",
+        resource={"target": "strata.yaml"},
+    )
     return {"status": "deployed"}
 
 
 @router.get("/tenants")
-async def list_tenants(auth: AuthContext = Depends(get_auth_context)) -> dict:
+async def list_tenants(principal: Principal = Depends(get_principal)) -> JsonDict:
     if TENANTS_PATH.exists():
-        return json.loads(TENANTS_PATH.read_text(encoding="utf-8"))
+        data: JsonDict = json.loads(TENANTS_PATH.read_text(encoding="utf-8"))
+        return data
     return {"tenants": []}
 
 
 @router.get("/audit")
-async def audit_log(auth: AuthContext = Depends(get_auth_context)) -> dict:
-    if not AUDIT_PATH.exists():
-        return {"entries": []}
-    entries = [json.loads(line) for line in AUDIT_PATH.read_text(encoding="utf-8").splitlines() if line.strip()]
-    return {"entries": entries[-200:]}
+async def audit_log(principal: Principal = Depends(get_principal)) -> JsonDict:
+    entries = get_audit_logger().search(limit=200)
+    return {"entries": entries}

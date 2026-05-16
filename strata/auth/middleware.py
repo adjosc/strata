@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
@@ -35,7 +35,11 @@ class AuthMiddleware(BaseHTTPMiddleware):
         if self._dev is None:
             self._dev = os.environ.get("STRATA_API_DEV", "false").lower() == "true"
 
-    async def dispatch(self, request: Request, call_next: Callable) -> Response:
+    async def dispatch(
+        self,
+        request: Request,
+        call_next: Callable[[Request], Awaitable[Response]],
+    ) -> Response:
         path = request.url.path
         if path in WHITELIST or path.startswith("/docs"):
             return await call_next(request)

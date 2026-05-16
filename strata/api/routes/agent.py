@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import AsyncIterator
 from typing import Any
 
 from fastapi import APIRouter, Depends, Request, WebSocket, WebSocketDisconnect
@@ -30,7 +31,7 @@ class StreamRequestBody(BaseModel):
 
 
 def _principal(request: Request) -> Principal:
-    p = getattr(request.state, "principal", None)
+    p: Principal | None = getattr(request.state, "principal", None)
     if p is None:
         return Principal(id="anonymous", type=PrincipalType.ANONYMOUS, roles=[Role.VIEWER])
     return p
@@ -54,7 +55,7 @@ async def stream_agent(
     )
     cancel = CancellationToken()
 
-    async def event_generator():  # type: ignore[no-untyped-def]
+    async def event_generator() -> AsyncIterator[str]:
         async for event in orch.handle_stream(agent_request, cancel=cancel):
             yield event.to_sse()
 

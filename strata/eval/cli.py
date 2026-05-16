@@ -67,6 +67,33 @@ def _cmd_compare(args: argparse.Namespace) -> int:
     return 0 if regression.passed else 1
 
 
+async def _cmd_gate(args: argparse.Namespace) -> int:
+    baseline_path = Path(args.baseline)
+    if not baseline_path.exists():
+        print(f"Baseline not found: {baseline_path}", file=sys.stderr)
+        return 2
+    baseline = EvalHarness.load_report(baseline_path)
+    client = None if args.real_llm else DeterministicMockLLM()
+    orchestrator = build_orchestrator(client=client)
+    harness = EvalHarness(orchestrator, args.dataset, baseline=baseline)
+    report = await harness.run()
+    regression = RegressionDetector(
+        accuracy_pp=args.routing_tolerance,
+        ece_delta=args.ece_tolerance,
+    ).compare(report.aggregated, baseline.aggregated)
+    summary = {
+        "passed": regression.passed,
+        "routing_accuracy": report.aggregated.get("routing_accuracy"),
+        "pass_rate": report.aggregated.get("pass_rate"),
+        "ece": report.aggregated.get("ece"),
+        "regressions": [r.model_dump() for r in regression.regressions],
+    }
+    if args.output:
+        Path(args.output).write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    print(json.dumps(summary, indent=2))
+    return 0 if regression.passed else 1
+
+
 def _cmd_baseline_set(args: argparse.Namespace) -> int:
     report = EvalHarness.load_report(args.report)
     BASELINE_DIR.mkdir(parents=True, exist_ok=True)
@@ -92,6 +119,15 @@ def main(argv: list[str] | None = None) -> None:
     compare_parser.add_argument("report_a")
     compare_parser.add_argument("report_b")
     compare_parser.set_defaults(func=_cmd_compare)
+
+    gate_parser = sub.add_parser("gate", help="Run eval and compare to baseline thresholds")
+    gate_parser.add_argument("--dataset", default=DEFAULT_DATASET)
+    gate_parser.add_argument("--baseline", required=True, help="Path to baseline JSON")
+    gate_parser.add_argument("--output", default=None, help="Write gate summary JSON")
+    gate_parser.add_argument("--real-llm", action="store_true")
+    gate_parser.add_argument("--routing-tolerance", type=float, default=0.02)
+    gate_parser.add_argument("--ece-tolerance", type=float, default=0.03)
+    gate_parser.set_defaults(func=_cmd_gate)
 
     baseline_parser = sub.add_parser("baseline", help="Baseline management")
     baseline_sub = baseline_parser.add_subparsers(dest="baseline_cmd", required=True)

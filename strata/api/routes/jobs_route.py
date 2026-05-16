@@ -8,9 +8,10 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
 from strata.api.deps import get_job_queue, get_scheduler
+from strata.api.types import JsonDict
 from strata.auth.authorization import AuthorizationService
 from strata.auth.identity import Principal, PrincipalType, Role
-from strata.jobs.queue import Job, JobStatus
+from strata.jobs.queue import InMemoryQueue, Job, JobStatus
 from strata.jobs.scheduler import JobScheduler
 
 router = APIRouter(tags=["jobs"])
@@ -23,7 +24,7 @@ class EnqueueBody(BaseModel):
 
 
 def _principal(request: Request) -> Principal:
-    p = getattr(request.state, "principal", None)
+    p: Principal | None = getattr(request.state, "principal", None)
     if p is None:
         return Principal(id="anon", type=PrincipalType.ANONYMOUS, roles=[Role.VIEWER])
     return p
@@ -32,8 +33,8 @@ def _principal(request: Request) -> Principal:
 @router.get("/api/jobs")
 async def list_jobs(
     request: Request,
-    queue=Depends(get_job_queue),  # noqa: ANN001
-) -> dict:
+    queue: InMemoryQueue = Depends(get_job_queue),
+) -> JsonDict:
     _authz.require(_principal(request), "jobs:read")
     jobs = await queue.list_jobs()
     return {
@@ -54,8 +55,8 @@ async def list_jobs(
 async def get_job(
     job_id: str,
     request: Request,
-    queue=Depends(get_job_queue),  # noqa: ANN001
-) -> dict:
+    queue: InMemoryQueue = Depends(get_job_queue),
+) -> JsonDict:
     _authz.require(_principal(request), "jobs:read")
     job = await queue.get(job_id)
     if job is None:
@@ -67,8 +68,8 @@ async def get_job(
 async def enqueue_job(
     body: EnqueueBody,
     request: Request,
-    queue=Depends(get_job_queue),  # noqa: ANN001
-) -> dict:
+    queue: InMemoryQueue = Depends(get_job_queue),
+) -> JsonDict:
     _authz.require(_principal(request), "jobs:write")
     job = Job(job_type=body.job_type, payload=body.payload)
     job_id = await queue.enqueue(job)
@@ -79,8 +80,8 @@ async def enqueue_job(
 async def cancel_job(
     job_id: str,
     request: Request,
-    queue=Depends(get_job_queue),  # noqa: ANN001
-) -> dict:
+    queue: InMemoryQueue = Depends(get_job_queue),
+) -> JsonDict:
     _authz.require(_principal(request), "jobs:write")
     job = await queue.get(job_id)
     if job is None:
@@ -95,6 +96,6 @@ async def cancel_job(
 async def list_schedules(
     request: Request,
     scheduler: JobScheduler = Depends(get_scheduler),
-) -> dict:
+) -> JsonDict:
     _authz.require(_principal(request), "jobs:read")
     return {"schedules": scheduler.next_descriptions()}

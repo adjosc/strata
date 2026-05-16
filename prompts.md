@@ -1,8 +1,24 @@
-# STRATA: Complete Cursor Implementation Prompts
+# STRATA Implementation Prompts
 
-**A 35-prompt path from empty repo to production-grade agent platform.** Sequenced, scoped, with explicit acceptance criteria for every step.
+**A single canonical root-level `prompts.md` file for STRATA.** It combines the initial implementation prompts, Update v1 cleanup prompt, and the next continuation prompts derived from `FINAL_REPORT.md`.
 
-This document combines all prompts from the original phase 1 (MVP build) and phase 2 (training, monitoring, UI, production hardening) into a single reference. Each prompt is a coherent unit of work suitable for a fresh Cursor session.
+This file lives at the repository root alongside `README.md` and `architecture.md`.
+
+**Other markdown** (reports, changelog, runbooks) lives under `docs/reports/` and `docs/logs/` — see [docs/README.md](docs/README.md). When a prompt asks you to create `*_REPORT.md`, write it under `docs/reports/` unless it is a generated runtime log, which belongs in `docs/logs/`.
+
+Future coding-assistant prompts should be appended here and numbered sequentially.
+
+---
+
+## Source order and numbering
+
+| Source / phase | Prompt numbers | Notes |
+|---|---:|---|
+| Initial implementation prompts | 0–34 | Original build path from scaffolding through production hardening |
+| Update v1 | 35 | Repository cleanup, documentation refresh, and final verification |
+| Post-verification hardening | 36–42 | New prompts generated from `docs/reports/FINAL_REPORT.md` next actions |
+
+Numbering starts at **Prompt 0** because the original implementation sequence started there. The next new prompt after this file is **Prompt 43**.
 
 ---
 
@@ -16,6 +32,8 @@ This document combines all prompts from the original phase 1 (MVP build) and pha
 | IV   | 24–27   | Monitoring | Drift detection, quality regression, shadow mode, cost/SLO |
 | V    | 28–30   | UI | Dashboard API, trace inspector, admin panel |
 | VI   | 31–34   | Production hardening | Streaming, resilience, auth/RBAC, async jobs |
+| VII  | 35      | Update v1 cleanup | Repo cleanup, docs rewrite, final verification |
+| VIII | 36–42   | Post-verification hardening | Type safety, truthful coverage, streaming stability, eval gates, auth consolidation, UI/script verification, release readiness |
 
 ---
 
@@ -2839,7 +2857,1401 @@ Acceptance criteria:
 
 ---
 
-## Tips for getting good results from Cursor across all 35 prompts
+## Part VII — Update v1 cleanup and documentation refresh (Prompt 35)
+
+### Prompt 35 — Repository cleanup and comprehensive documentation refresh
+
+A maintenance prompt to run after Prompts 0–34 are implemented. Cleans up technical debt accumulated across 35 build prompts and produces a definitive README that reflects the actual state of the system.
+
+This is a **four-phase prompt with confirmation gates**. Do not let Cursor run through all four phases autonomously — each phase must complete and be reviewed before the next begins. Destructive operations (file deletion, dependency removal) require explicit human approval.
+
+---
+
+## How to run this prompt
+
+1. Start a fresh Cursor chat with the full repository indexed.
+2. Paste **Phase A** below. Wait for completion. Review the audit report.
+3. Paste **Phase B**. Approve specific deletions individually. Do not approve in bulk.
+4. Paste **Phase C**. Review the new README before accepting.
+5. Paste **Phase D**. Verify all gates pass.
+
+Each phase is designed to fit in a single Cursor session. If a phase exceeds context, split at the natural section boundaries within it.
+
+---
+
+## Phase A — Repository audit (read-only, no changes)
+
+```
+You are performing a read-only audit of the STRATA repository. Do not modify
+any files in this phase. Your output is a single report file:
+REPO_AUDIT.md at the repo root.
+
+Read README.md, architecture.md, and the complete prompts.md
+to understand what was supposed to be built across all 35 prompts (0-34).
+Then walk the entire repository and produce an audit covering:
+
+SECTION 1 — Inventory
+
+List every directory under the repo root with file counts and aggregate sizes.
+For the strata/ package, list every module with line count and last-modified date.
+Categorize files into:
+  - Source code (strata/**/*.py)
+  - Tests (tests/**/*.py)
+  - Configuration (*.yaml, *.toml, pyproject.toml, strata.yaml)
+  - Documentation (*.md)
+  - UI (ui/**/*)
+  - Data (eval-data/, playbooks/, policies/)
+  - Build artifacts (dist/, build/, __pycache__/, .pytest_cache/)
+  - Generated (models/, logs/, .venv/)
+
+SECTION 2 — Phase 1 / Phase 2 redundancy
+
+Identify code from Phase 1 prompts that was superseded by Phase 2 prompts.
+Known cases:
+  - Prompt 14 (heuristic ML triage) vs Prompt 20 (full ML triage with calibration)
+  - Prompt 15 (lite distillation) vs Prompt 22 (full distillation pipeline)
+  - Any heuristic IntentClassifier/ComplexityEstimator/RiskClassifier from
+    Prompt 5 that still exists alongside Prompt 20's ML versions
+
+For each redundancy:
+  - List the superseded file(s)
+  - List the superseding file(s)
+  - Identify any callers of the superseded code (search for imports)
+  - Recommend: delete, deprecate-with-warning, or keep-as-fallback
+  - Estimate migration effort if anything still imports the old code
+
+SECTION 3 — Test suite analysis
+
+For tests/:
+  - Total test count, breakdown by module
+  - Identify duplicate test fixtures across files
+  - Identify test files that test code that no longer exists
+  - Identify modules in strata/ that have no corresponding test file
+  - Run `pytest --collect-only` and report any collection errors
+  - Run `pytest --co -q | grep -i skip` and list permanently-skipped tests
+  - Report current coverage if .coverage exists; otherwise note it must be generated
+
+SECTION 4 — Dependency audit
+
+Read pyproject.toml. For each dependency:
+  - Search for actual import usage across the codebase
+  - Mark as: used, unused, or transitive-only
+  - Identify any imports in the code that are not declared in pyproject.toml
+  - Check for version pin presence (warn on unpinned production deps)
+
+Same analysis for ui/package.json.
+
+SECTION 5 — Configuration consolidation
+
+For every config file (strata.yaml, policies/*.yaml, roles.yaml, etc.):
+  - List every key/value
+  - Identify defaults that are referenced in code but not present in config
+  - Identify config keys present but not referenced in code
+  - Flag any hardcoded values in source that should be configurable
+
+SECTION 6 — Documentation accuracy
+
+Compare README.md claims against actual codebase:
+  - Quickstart commands: do they actually work? (Don't run them yet, just check
+    if the referenced files and entrypoints exist)
+  - Performance numbers: are they sourced from real measurements or aspirational?
+  - Feature list: every feature claimed should map to implemented code
+  - Configuration examples: do field names match actual schema?
+  - File structure described: does it match reality?
+
+For each discrepancy, note:
+  - What the README says
+  - What the code actually does
+  - Severity: critical (will mislead users), high, medium, low
+
+SECTION 7 — Code hygiene
+
+Run these checks and report findings:
+  - ruff check . (count and categorize findings)
+  - mypy strata/ (count errors, list affected modules)
+  - Find TODO/FIXME/HACK/XXX comments (list with file:line and context)
+  - Find functions over 100 lines (candidates for refactor)
+  - Find modules over 500 lines (candidates for split)
+  - Find circular imports (use a tool or manual analysis)
+  - Find dead code: public functions with zero callers anywhere
+
+SECTION 8 — Generated artifacts and cruft
+
+Identify:
+  - All __pycache__/, .pytest_cache/, .ruff_cache/, .mypy_cache/ directories
+  - All .DS_Store, Thumbs.db, .swp files
+  - Coverage artifacts (.coverage, htmlcov/)
+  - Build artifacts (dist/, build/, *.egg-info)
+  - Logs that should not be committed
+  - Anything matching common .gitignore patterns that's nonetheless in tree
+
+SECTION 9 — UI specific audit (if ui/ exists)
+
+  - node_modules size
+  - package-lock.json present and consistent with package.json
+  - Unused dependencies (depcheck output)
+  - Build succeeds: report yes/no without making changes
+  - Bundle size of production build (if available from build cache)
+
+SECTION 10 — Risks and recommendations
+
+A prioritized list of cleanup actions, each with:
+  - Action description
+  - Files affected
+  - Estimated risk (could break tests, could break production, safe)
+  - Estimated effort (small/medium/large)
+  - Whether human approval is required
+
+Output format:
+
+The REPO_AUDIT.md file should use clear hierarchical markdown with each
+section numbered as above. Use tables where appropriate. Include exact
+file paths and line numbers wherever you cite specific code. Total length
+budget: as long as needed, but no padding.
+
+Do not make any changes to any file other than creating REPO_AUDIT.md.
+Do not delete anything. Do not refactor anything. This phase is read-only.
+
+When complete, summarize in the chat:
+  - Total files audited
+  - Critical findings (top 5)
+  - Recommended next phase actions
+  - Estimated cleanup effort
+```
+
+---
+
+## Phase B — Cleanup execution (destructive, requires approval)
+
+```
+You have REPO_AUDIT.md from Phase A. Now execute cleanup actions, BUT:
+
+CRITICAL RULES:
+1. Never delete a file without explicit user confirmation
+2. Never remove a dependency without explicit user confirmation
+3. After each significant change, run the test suite and report results
+4. If any test fails, halt and report — do not attempt to fix forward
+5. Commit after each major group of changes with descriptive messages
+
+Execute in this order:
+
+GROUP 1 — Cruft removal (low risk, batch approval okay)
+
+Remove:
+  - All __pycache__/, .pytest_cache/, .ruff_cache/, .mypy_cache/
+  - All .DS_Store and equivalent OS metadata files
+  - All *.pyc, *.pyo files
+  - Coverage artifacts not in .gitignore
+  - Empty directories
+
+Update .gitignore to prevent recurrence. Show the diff before applying.
+
+Commit: "chore: remove build artifacts and cache directories"
+
+GROUP 2 — Phase 1/Phase 2 reconciliation (high risk, individual approval)
+
+For each redundancy identified in REPO_AUDIT.md Section 2:
+  1. Show the file pair (superseded + superseding)
+  2. Show callers of the superseded code (line by line)
+  3. Propose: delete vs deprecate vs keep
+  4. Wait for user response before proceeding
+
+If approved for deletion:
+  - Update all callers to use the superseding version
+  - Run tests
+  - Delete the superseded file
+  - Run tests again
+  - Commit with message describing what was removed and what replaced it
+
+If approved for deprecation:
+  - Add a DeprecationWarning to the superseded code
+  - Point to the replacement in the warning message
+  - Update docstrings
+  - Commit
+
+GROUP 3 — Test suite cleanup (medium risk)
+
+  1. Consolidate duplicate fixtures into tests/conftest.py
+  2. Remove tests for code that no longer exists (with user approval per test)
+  3. Add stub test files for modules in strata/ with no test coverage
+     (mark them with pytest.skip and a TODO; do not invent tests)
+  4. Fix any pytest collection errors
+  5. Run full test suite after consolidation
+  6. Report new coverage numbers
+
+Commit: "test: consolidate fixtures and prune obsolete tests"
+
+GROUP 4 — Dependency hygiene (medium risk, individual approval)
+
+For each unused dependency:
+  1. Confirm with user
+  2. Remove from pyproject.toml
+  3. Run tests
+  4. Commit per dependency removal (atomic)
+
+For each undeclared import:
+  1. Add to pyproject.toml in appropriate group (main, dev, optional)
+  2. Pin to current installed version
+  3. Commit
+
+For unpinned production deps:
+  1. Read installed version
+  2. Pin with `>=X,<Y` for minor-compatible
+  3. Commit
+
+GROUP 5 — Configuration consolidation (medium risk)
+
+  1. For each config key not used in code: confirm removal with user
+  2. For each defaulted-in-code value: add explicit entry to strata.yaml
+     with the current default
+  3. For each hardcoded value: identify if it should be configurable, propose
+     the config key, get user approval
+  4. Generate config schema documentation (use Pydantic models if available)
+  5. Validate strata.yaml against schema
+
+Commit: "config: consolidate and document all configuration keys"
+
+GROUP 6 — Code hygiene (low risk for the easy cases, judgment calls for the hard)
+
+  1. Auto-fixable ruff findings: apply via `ruff check . --fix`, show diff, commit
+  2. Auto-fixable mypy findings: apply, show diff, commit
+  3. TODO/FIXME audit: for each, propose action (resolve, ticket, accept)
+     Do not silently remove TODOs.
+  4. Functions over 100 lines: list, do not refactor automatically.
+     Generate a refactor backlog in TECH_DEBT.md instead.
+  5. Modules over 500 lines: same as above
+  6. Dead code: confirm with user per function before removal
+
+Commit each cleanup category separately for revertability.
+
+GROUP 7 — UI cleanup (if ui/ exists)
+
+  1. Remove unused dependencies (with approval)
+  2. Update package-lock.json if package.json changed
+  3. Verify build still succeeds
+  4. Verify type-check still passes
+
+Commit: "ui: dependency cleanup"
+
+After all groups complete:
+  - Run full test suite one final time
+  - Run eval harness against golden set (if data is available)
+  - Generate coverage report
+  - Generate a CLEANUP_REPORT.md summarizing all changes made
+
+Output:
+  - Per-group summary in chat with files changed counts
+  - Final CLEANUP_REPORT.md with full diff summary
+  - List of commits made with hashes
+  - List of items deferred to TECH_DEBT.md
+  - Any blocked items (where user approval was withheld)
+```
+
+---
+
+## Phase C — README and documentation rewrite
+
+```
+With cleanup complete, rewrite the project documentation from scratch to
+reflect the actual implemented state. Do not preserve existing README content
+unless you have verified it is still accurate.
+
+Read these inputs:
+  - REPO_AUDIT.md (Phase A output)
+  - CLEANUP_REPORT.md (Phase B output)
+  - Current architecture.md
+  - The complete codebase as it now exists
+  - prompts.md for context on what was built
+
+Produce four documents. Each is its own file. Each is a complete rewrite, not
+a patch on the existing version.
+
+DOCUMENT 1 — README.md
+
+A comprehensive README. Target audience: a senior engineer evaluating the
+project for the first time. Sections required:
+
+  1. Title and one-sentence tagline (taken from architecture.md if accurate)
+  
+  2. Status section
+     - Build status (CI badge placeholder)
+     - Coverage (real number from latest run)
+     - Version (read from pyproject.toml)
+     - Python version compatibility
+     - License
+  
+  3. Overview (2-3 paragraphs)
+     - What STRATA is
+     - What problem it solves (without marketing language)
+     - When you would and would not use it
+     - One-paragraph high-level architecture summary
+  
+  4. Architecture diagram
+     - ASCII or mermaid diagram showing the tier stack
+     - Caption explaining the cascade pattern
+     - Link to architecture.md for deep dive
+  
+  5. Key features
+     - Bulleted list of actually-implemented features
+     - Each item names the relevant module or component
+     - No aspirational features. If it's not implemented, don't list it.
+  
+  6. Performance characteristics
+     - Latency numbers from the most recent eval run (REAL, not aspirational)
+     - Cost numbers from the most recent eval run (REAL)
+     - Traffic distribution across tiers from any production traces available
+     - Mark explicitly anything that is "estimated based on benchmark" vs
+       "measured in production"
+     - If no production data exists yet, say so explicitly
+  
+  7. Installation
+     - Prerequisites (Python version, system dependencies, optional GPU)
+     - pip install instructions (verified to work)
+     - Optional dependency groups explained
+     - Development setup (separate subsection)
+  
+  8. Quick start
+     - The most minimal working example, end-to-end
+     - Must be copy-pasteable and verified to work
+     - Includes setting ANTHROPIC_API_KEY or using --mock-llm
+     - Shows expected output
+  
+  9. Usage examples (more substantial)
+     - Programmatic API: instantiating an Agent and calling it
+     - CLI usage: every documented flag with examples
+     - REST API: a curl example for the main endpoint
+     - WebSocket streaming: a JavaScript snippet
+     - Each example actually works as written
+  
+  10. Configuration overview
+      - High-level explanation of strata.yaml
+      - Link to a separate CONFIGURATION.md (Document 4 below)
+      - Note about environment variables that override config
+  
+  11. Project structure
+      - Tree view of the repository (depth 2)
+      - Per directory: one-line description of what's in it
+  
+  12. Component reference
+      - For each major component (Tier 0-5, memory, safety, tools, etc.):
+        - One paragraph explaining what it does
+        - Pointer to the module
+        - Pointer to architecture.md section for deeper detail
+  
+  13. Operations
+      - Pointer to OPERATIONS.md for production deployment
+      - Monitoring overview (what metrics exist, how to view them)
+      - Common operational tasks (deploy a new model, update a policy, etc.)
+  
+  14. Development
+      - How to run tests
+      - How to run the eval harness
+      - How to run the UI in dev mode
+      - Code style and lint commands
+      - Pre-commit hooks if any
+  
+  15. Testing
+      - Test suite structure
+      - How to run unit tests
+      - How to run integration tests
+      - How to run chaos tests
+      - How to run the eval harness
+      - Coverage targets
+  
+  16. Roadmap
+      - Honest assessment: what's done, what's in progress, what's planned
+      - Mark items as: Released, Beta, Alpha, Planned, Considering
+      - Include Phase 3 items as Planned/Considering
+  
+  17. Contributing
+      - Brief; point to CONTRIBUTING.md for detail
+      - Code of conduct reference
+  
+  18. License
+      - Clear license statement
+      - Link to LICENSE file
+  
+  19. Acknowledgments
+      - Inspirations (academic papers, prior systems)
+      - Anthropic for the Claude models used in implementation
+      - Any libraries or tools that deserve credit
+  
+  20. Citation (if applicable)
+      - BibTeX entry for academic reference
+
+The README must reflect actual implemented state. Verify every claim against
+the codebase before writing. If you find yourself wanting to write
+"will support" or "future support for", remove it — that belongs in the
+Roadmap section as Planned, not in the feature description.
+
+Length: as long as needed to be complete, but no padding.
+
+DOCUMENT 2 — CHANGELOG.md
+
+A historical record of what was built. Structure by major version with
+prompt-level granularity:
+
+  ## [Unreleased]
+
+  ## [0.34.0] - 2024-XX-XX
+  
+  Phase 6: Production hardening complete.
+  
+  ### Added
+  - Streaming responses via SSE and WebSocket (Prompt 31)
+  - Circuit breakers, retries, fallback chains, bulkheads (Prompt 32)
+  - Full RBAC with audit logging (Prompt 33)
+  - Async job queue with cron scheduling and webhooks (Prompt 34)
+  
+  ### Changed
+  - All API endpoints now require authentication (Prompt 33)
+  
+  ### Removed
+  - (whatever was removed during cleanup)
+
+Continue backward through Phases 5, 4, 3, 2, 1 with appropriate detail.
+
+For Phase 1 (Prompts 0-12), one consolidated entry is fine since these were
+foundational.
+
+DOCUMENT 3 — OPERATIONS.md
+
+A new file for operators. Sections:
+
+  1. Deployment
+     - Minimum viable deployment topology (from architecture.md section 14.1)
+     - Production deployment topology
+     - Configuration management
+     - Secrets management
+     - Health and readiness endpoints
+  
+  2. Monitoring
+     - Key metrics to watch
+     - Alert response procedures (one per alert type from Prompt 25)
+     - Drift detection runbook
+     - Cost monitoring runbook
+  
+  3. Common operational tasks
+     - Deploying a new model version (with rollback procedure)
+     - Updating a safety policy
+     - Promoting a playbook candidate
+     - Adding a new tenant
+     - Rotating API keys
+     - Investigating a failed request
+     - Investigating a quality regression
+     - Investigating a cost spike
+  
+  4. Incident response
+     - Severity classification
+     - On-call response checklist
+     - Rollback procedures (per component)
+     - Communication templates
+  
+  5. Capacity planning
+     - From architecture.md section 15
+     - Updated with any real measurements available
+
+DOCUMENT 4 — CONFIGURATION.md
+
+The complete configuration reference:
+
+  1. strata.yaml schema with every key documented:
+     - Key path
+     - Type
+     - Default
+     - Description
+     - Valid values or range
+     - When to change it
+     - Related keys
+  
+  2. Environment variable overrides
+  
+  3. Policy file format (policies/*.yaml)
+  
+  4. Playbook file format (playbooks/*.yaml)
+  
+  5. Roles file format (roles.yaml)
+  
+  6. Per-tenant overrides
+
+Generated from the Pydantic config schema where possible. Manually documented
+where not.
+
+After writing all four documents, update the README's section 12 (Component
+reference) and section 13 (Operations) to link to OPERATIONS.md and 
+CONFIGURATION.md appropriately.
+
+Verify before completing:
+  - Every code example in README compiles/runs
+  - Every CLI command in README executes
+  - Every config key referenced exists in the actual config
+  - Every file path mentioned exists
+  - Every internal link resolves
+  - Mermaid diagrams render
+```
+
+---
+
+## Phase D — Verification
+
+```
+Final verification phase. No new changes. Just confirm everything works.
+
+Run these checks and report results:
+
+CHECK 1 — Test suite
+  - `pytest -v` (unit tests)
+  - `pytest tests/integration/ -v` (integration tests, if separate)
+  - `pytest tests/chaos/ -v` (chaos tests)
+  - Report: total passed, failed, skipped; any failures with full output
+
+CHECK 2 — Type checking
+  - `mypy strata/` (must pass clean)
+  - Report errors if any
+
+CHECK 3 — Linting
+  - `ruff check .` (must pass clean)
+  - Report findings if any
+
+CHECK 4 — Coverage
+  - `pytest --cov=strata --cov-report=term-missing --cov-report=html`
+  - Report total coverage percentage
+  - Report any modules under 60% coverage as concerning
+
+CHECK 5 — Eval harness
+  - `python -m strata.eval run --dataset eval-data/golden/`
+  - Report routing accuracy, response correctness, ECE
+  - Compare against last known baseline if available
+
+CHECK 6 — CLI
+  - `python -m strata.cli --mock-llm` with a test input
+  - Verify response is produced and trace is structured
+  - Report any errors
+
+CHECK 7 — API server
+  - Start uvicorn in test mode
+  - Verify /healthz returns 200
+  - Verify /readyz returns 200 (or expected non-200 if deps missing)
+  - Verify /docs renders
+  - Verify GET /api/traces with mock auth returns sane response
+  - Shut down cleanly
+
+CHECK 8 — UI build
+  - cd ui/ && npm install (if not already)
+  - npm run build (must succeed)
+  - Report bundle size
+  - npm run typecheck (must pass)
+
+CHECK 9 — Documentation links
+  - Parse README.md, OPERATIONS.md, CONFIGURATION.md, CHANGELOG.md,
+    architecture.md
+  - For each internal link (relative path), verify the target exists
+  - For each code reference like `strata.foo.Bar`, verify the symbol exists
+  - Report any broken references
+
+CHECK 10 — Quickstart verification
+  - Execute the quickstart from README.md exactly as written
+  - From a fresh checkout (use git clean -fdx in a worktree)
+  - Run through every step in the documented order
+  - Report any step that does not work as documented
+
+CHECK 11 — Repository hygiene
+  - No __pycache__ committed
+  - No .DS_Store committed
+  - .gitignore is comprehensive
+  - No secrets in committed files (grep for common patterns)
+  - LICENSE file present
+  - All new docs follow markdown lint conventions
+
+Generate FINAL_REPORT.md with:
+  - Status of every check above (pass / fail / warning)
+  - For any failures: details and recommended fix
+  - For any warnings: severity and whether to address now
+  - Final readiness assessment: production-ready / needs-attention / blocked
+  - Recommended next actions
+
+Do NOT attempt to fix any failures in this phase. Report only.
+The user will review the final report and decide next steps.
+
+Output in chat:
+  - One-line summary per check
+  - Overall pass/fail
+  - Link to FINAL_REPORT.md
+```
+
+---
+
+## After all four phases complete
+
+Expected end state:
+
+- Repository is clean: no cruft, no superseded code, no unused dependencies
+- Tests pass, types check, linting passes
+- Documentation reflects reality: README, CHANGELOG, OPERATIONS, CONFIGURATION
+- Audit trail preserved: REPO_AUDIT.md, CLEANUP_REPORT.md, FINAL_REPORT.md
+- TECH_DEBT.md captures everything deferred
+- Quickstart works end-to-end from fresh checkout
+
+What you should not expect:
+
+- This prompt does not improve test coverage beyond what existed
+- This prompt does not refactor large functions or modules
+- This prompt does not address security vulnerabilities (that's a separate audit)
+- This prompt does not validate ML model accuracy (that's the eval harness's job)
+- This prompt does not load-test the system
+
+Those are separate concerns and should be tackled in dedicated sessions.
+
+---
+
+## Notes for the operator
+
+**Run this once at the end of each phase of development.** Not after every prompt — too noisy. After completing a logical phase (like Prompts 0-12, or 19-23), the cleanup pays off.
+
+**The audit phase is safe to run anytime.** It produces a report without changes. Useful as a periodic health check even when you're not planning to clean up immediately.
+
+**Resist the urge to bundle phases.** The gates exist because cleanup is where you accidentally delete production code. Take the friction.
+
+**Keep audit reports in `docs/reports/`** (e.g. `REPO_AUDIT.md`, `CLEANUP_REPORT.md`, `FINAL_REPORT.md`) in version control. They're documentation of the cleanup process and useful for understanding repo history later.
+
+**The README rewrite in Phase C is the highest-leverage output.** A current, accurate, comprehensive README pays back across every onboarding, every code review, every new contributor. Treat the time spent on it as an investment in everyone who will touch the project after you.
+
+## Part VIII — Post-verification hardening (Prompts 36–42)
+
+These prompts continue the sequence after Prompt 35. They are derived from `FINAL_REPORT.md`, especially the recommended next actions from Phase D: strict typing, real coverage, streaming stability, eval baselines, technical debt consolidation, UI typecheck parity, and clean-worktree release verification.
+
+### Prompt 36 — Strict mypy remediation and CI type gate
+
+```
+Read FINAL_REPORT.md, TECH_DEBT.md, pyproject.toml, and the current strata/ package.
+
+Goal:
+Make `mypy strata/` pass cleanly under the project's intended strictness without weakening type safety or hiding real errors.
+
+Context:
+FINAL_REPORT.md reports that Phase D failed strict type checking with 63 mypy errors in 19 files. Sample affected modules include:
+  - strata/api/server.py
+  - strata/api/routes/agent.py
+  - strata/auth/middleware.py
+  - strata/resilience/retry.py
+
+Rules:
+1. Do not disable mypy globally.
+2. Do not add blanket `# type: ignore` comments.
+3. A targeted `# type: ignore[...]` is allowed only when:
+   - the ignored issue is caused by an external library with incomplete typing
+   - the ignore includes the specific error code
+   - a short comment explains why it is safe
+4. Do not change runtime behavior unless required to fix a genuine bug.
+5. Preserve all public APIs unless a type annotation reveals a real contract mismatch; if so, document and fix all callers.
+6. Run tests after each major group of fixes.
+
+Execute in this order:
+
+PHASE A — Reproduce and categorize
+
+1. Run:
+   - `mypy strata/ --show-error-codes --pretty`
+   - `pytest -q`
+   - `ruff check .`
+2. Create `TYPECHECK_REPORT.md` with:
+   - total mypy error count
+   - errors grouped by module
+   - errors grouped by category (`no-untyped-def`, `arg-type`, `return-value`, `assignment`, generics, optional handling, Any leakage, third-party stubs, etc.)
+   - proposed fix strategy per category
+3. Do not modify code in Phase A except creating `TYPECHECK_REPORT.md`.
+
+PHASE B — API and route layer
+
+Fix type errors in:
+  - `strata/api/server.py`
+  - `strata/api/deps.py`
+  - `strata/api/schemas.py`
+  - `strata/api/routes/*.py`
+
+Expected fixes:
+  - add explicit return types to FastAPI route handlers
+  - use concrete Pydantic response models where available
+  - type dependency callables and request state access
+  - avoid untyped dicts when a schema exists
+  - add safe conversions at API boundaries
+
+Run:
+  - `mypy strata/api strata/auth --show-error-codes`
+  - `pytest tests/test_api.py -q`
+  - `pytest -q`
+
+PHASE C — Auth and middleware layer
+
+Fix type errors in:
+  - `strata/auth/identity.py`
+  - `strata/auth/authentication.py`
+  - `strata/auth/authorization.py`
+  - `strata/auth/audit.py`
+  - `strata/auth/tokens.py`
+  - `strata/auth/middleware.py`
+
+Expected fixes:
+  - make Principal and role structures strongly typed
+  - avoid `dict[str, Any]` except at explicit external boundaries
+  - type audit event serialization
+  - ensure middleware `call_next` and request state interactions are typed
+  - keep token plaintext out of logs
+
+Run:
+  - `mypy strata/auth --show-error-codes`
+  - `pytest tests/test_auth.py -q`
+  - `pytest -q`
+
+PHASE D — Resilience and async infrastructure
+
+Fix type errors in:
+  - `strata/resilience/`
+  - `strata/jobs/`
+  - `strata/streaming/`
+  - any remaining async helpers
+
+Expected fixes:
+  - type generic retry callables
+  - preserve wrapped function signatures where practical
+  - type async iterators and stream events
+  - type timeout/bulkhead/circuit-breaker state transitions
+  - avoid swallowing exception types as `Any`
+
+Run:
+  - `mypy strata/resilience strata/jobs strata/streaming --show-error-codes`
+  - `pytest tests/test_resilience.py tests/test_jobs.py tests/test_streaming.py -q`
+  - `pytest tests/chaos/ -q`
+
+PHASE E — Remaining package pass
+
+1. Run `mypy strata/ --show-error-codes --pretty`.
+2. Fix all remaining errors.
+3. Update `TYPECHECK_REPORT.md` with:
+   - before/after counts
+   - files changed
+   - targeted ignores added, if any
+   - any runtime bugs found by type checking
+4. Add a CI-friendly script if not present:
+   - either `scripts/check_types.sh`
+   - or a documented command in README / pyproject
+5. Confirm documentation no longer claims mypy passes unless the final command actually passes.
+
+Acceptance criteria:
+- `mypy strata/` passes cleanly.
+- `ruff check .` passes cleanly.
+- Full `pytest -q` passes.
+- No blanket mypy disablement was added.
+- Any targeted `type: ignore` comments include a specific error code and justification.
+- `TYPECHECK_REPORT.md` documents exactly what changed and what remains.
+```
+
+---
+
+### Prompt 37 — Full-package coverage truthfulness and test backfill
+
+```
+Read FINAL_REPORT.md, TECH_DEBT.md, pyproject.toml, tests/, and the full strata/ package.
+
+Goal:
+Replace the misleading contracts-only coverage configuration with truthful full-package coverage, then backfill the highest-value missing tests without pretending the package is healthier than it is.
+
+Context:
+FINAL_REPORT.md reports that `pytest --cov=strata` shows 100% coverage only because coverage is configured to measure `strata/contracts.py`. TECH_DEBT.md also lists full-package coverage expansion as high priority and notes placeholder stub tests.
+
+Rules:
+1. Do not keep the misleading contracts-only coverage gate.
+2. Do not inflate coverage with tests that only import modules.
+3. Do not delete coverage warnings by excluding real code from measurement.
+4. If a module is intentionally not covered yet, document it explicitly.
+5. Keep acceptance thresholds realistic and ratchetable.
+
+PHASE A — Coverage audit
+
+1. Inspect `[tool.coverage.*]` in pyproject.toml.
+2. Run:
+   - `pytest --cov=strata --cov-report=term-missing --cov-report=json`
+3. Create `COVERAGE_AUDIT.md` with:
+   - current measured source scope
+   - true package coverage percentage
+   - modules below 20%, 40%, 60%, and 80%
+   - placeholder / skipped tests
+   - recommended initial fail-under threshold
+   - recommended ratchet schedule
+
+PHASE B — Fix configuration
+
+Update coverage configuration so:
+  - source is the full `strata` package
+  - generated or intentionally external files are omitted only with documented reasons
+  - branch coverage is enabled if practical
+  - terminal and HTML reports are supported
+  - fail-under is realistic for the current repo state
+
+Add commands:
+  - `pytest --cov=strata --cov-report=term-missing`
+  - `pytest --cov=strata --cov-report=html`
+  - optional `coverage json`
+
+PHASE C — Replace placeholder tests
+
+Find tests in `tests/stubs/` and any skipped placeholder tests.
+
+For each placeholder:
+  1. Identify the module it was meant to cover.
+  2. Add real behavior tests.
+  3. Remove the placeholder skip only after real assertions exist.
+  4. If a module is not ready for testing, move the item to TECH_DEBT.md instead of keeping fake tests.
+
+Minimum backfill targets:
+  - `strata/metrics_server.py`
+  - legacy job helpers identified in TECH_DEBT.md if still present
+  - `strata/monitoring/cost_slo/api.py` if retained
+  - config loading edge cases in `strata/config.py`
+  - trace store / request persistence behavior if undercovered
+
+PHASE D — Coverage gates and docs
+
+1. Add or update a script:
+   - `scripts/check_coverage.sh`
+   - or a pyproject task equivalent
+2. Update README.md and/or TECH_DEBT.md:
+   - report true current coverage
+   - explain the fail-under threshold
+   - list remaining coverage gaps
+3. Ensure CI commands, if present, use the truthful coverage command.
+
+PHASE E — Verification
+
+Run:
+  - `pytest -q`
+  - `pytest --cov=strata --cov-report=term-missing --cov-report=html`
+  - `ruff check .`
+  - `mypy strata/`
+
+Acceptance criteria:
+- Coverage measures the full `strata/` package.
+- The reported percentage is no longer contracts-only.
+- Placeholder skipped tests are either replaced with real tests or explicitly tracked in TECH_DEBT.md.
+- The coverage fail-under threshold is realistic and documented.
+- Full test suite passes.
+- `COVERAGE_AUDIT.md` is created with before/after numbers.
+```
+
+---
+
+### Prompt 38 — Streaming ContextVar lifecycle and concurrency stability
+
+```
+Read FINAL_REPORT.md, strata/orchestrator_stream.py, strata/observability.py, strata/streaming/, and tests/test_streaming.py.
+
+Goal:
+Fix the repeated `ValueError` from `trace_id_var.reset(trace_token)` during concurrent or streaming teardown, and prove streaming is stable under concurrency, cancellation, and eval runs.
+
+Context:
+FINAL_REPORT.md reports that the eval harness exits successfully but logs repeated `ValueError` exceptions from ContextVar reset in `orchestrator_stream.py`. This pollutes stderr and may hide real failures.
+
+Rules:
+1. Do not suppress the exception with a broad try/except unless you first identify the root cause.
+2. Do not remove trace_id propagation.
+3. Do not break the backwards-compatible `handle()` interface.
+4. Do not make streaming accumulate the full response before emitting events.
+5. Preserve cancellation support.
+
+PHASE A — Reproduce
+
+1. Run:
+   - `python -m strata.eval run --dataset eval-data/golden/`
+   - `pytest tests/test_streaming.py -q`
+   - any existing concurrent/eval tests
+2. Capture stderr and identify the exact code path where the token is created and reset.
+3. Create `STREAMING_STABILITY_REPORT.md` with:
+   - reproduction command
+   - stack trace
+   - root-cause hypothesis
+   - files/functions involved
+   - intended fix
+
+PHASE B — Fix ContextVar ownership
+
+Audit all uses of context variables in:
+  - `strata/orchestrator_stream.py`
+  - `strata/observability.py`
+  - any span helpers
+  - API streaming endpoints
+
+Implement a robust pattern:
+  - token creation and reset occur in the same async context
+  - nested spans cannot reset a parent token they do not own
+  - cancellation paths still reset owned tokens
+  - generator cleanup (`aclose`, client disconnect, exceptions) is handled
+  - trace IDs remain visible in all logs and stream events
+
+Consider using a small helper/context manager such as:
+  - `bind_trace_context(trace_id)`
+  - `async with trace_context(request.trace_id): ...`
+
+PHASE C — Add regression tests
+
+Add tests that fail before the fix and pass after:
+  - concurrent `handle_stream()` calls with different trace IDs
+  - early cancellation during LLM streaming
+  - cancellation during a tool call
+  - exception in a tier planner
+  - client disconnect / generator close
+  - eval harness run emits no ContextVar traceback
+  - trace IDs remain isolated across concurrent requests
+
+PHASE D — Verify event order
+
+Ensure stream events still arrive in a sane order:
+  - `request.received`
+  - `routing.decision`
+  - tier and memory events
+  - response events
+  - `response.completed` or `cancelled` or `error`
+
+Do not over-constrain token chunk order, but do assert lifecycle events are present.
+
+PHASE E — Final validation
+
+Run:
+  - `pytest tests/test_streaming.py -q`
+  - `pytest tests/test_orchestrator.py -q`
+  - `pytest tests/chaos/ -q`
+  - `python -m strata.eval run --dataset eval-data/golden/`
+  - full `pytest -q`
+
+Acceptance criteria:
+- No `ValueError` or ContextVar traceback appears in eval stderr.
+- Concurrent streams preserve separate trace IDs.
+- Cancellation cleans up without orphaning context.
+- Backward-compatible `orchestrator.handle()` still works.
+- Tests cover the original failure mode.
+- `STREAMING_STABILITY_REPORT.md` documents the fix and verification.
+```
+
+---
+
+### Prompt 39 — Eval baselines and release regression gates
+
+```
+Read FINAL_REPORT.md, strata/eval/, eval-data/golden/, README.md, and any existing CI or scripts.
+
+Goal:
+Turn the eval harness from an informational command into a release gate with committed baselines, clear thresholds, and regression reporting.
+
+Context:
+FINAL_REPORT.md reports:
+  - routing_accuracy: 0.607
+  - pass_rate: 0.557
+  - ece: 0.143
+  - no committed baseline for comparison
+  - warnings from streaming ContextVar teardown
+
+Prompt 38 should fix the streaming stderr first. This prompt creates the baseline and gates.
+
+Rules:
+1. Do not silently raise the baseline by overwriting it without recording history.
+2. Do not set thresholds so strict that the current repo cannot pass unless you also fix the underlying quality issues.
+3. Do not set thresholds so loose that regressions are meaningless.
+4. Keep generated runtime traces out of git unless explicitly intended.
+5. Baselines must be reproducible with mock LLMs.
+
+PHASE A — Baseline format
+
+Inspect `strata/eval/` and existing report formats.
+
+Create a baseline structure under one of:
+  - `eval-data/baselines/`
+  - `baselines/eval/`
+  - or another documented repo path
+
+Baseline files should include:
+  - dataset name and hash
+  - git commit or workspace marker if available
+  - timestamp
+  - model/config mode (mock vs real LLM)
+  - aggregate metrics
+  - per-tag metrics
+  - per-tier metrics
+  - thresholds used for pass/fail
+
+PHASE B — Generate current baseline
+
+Run the eval harness with mock LLMs:
+  - `python -m strata.eval run --dataset eval-data/golden/ --output <report-path>`
+
+If streaming ContextVar warnings remain, stop and report that Prompt 38 must be completed first.
+
+Create:
+  - baseline JSON
+  - human-readable `EVAL_BASELINE_REPORT.md`
+
+Do not claim production quality. Label the baseline as current development baseline.
+
+PHASE C — Regression gate
+
+Add a CLI or script:
+  - `python -m strata.eval gate --dataset eval-data/golden/ --baseline <baseline>`
+  - or `scripts/check_eval.sh`
+
+Gate behavior:
+  - exits 0 when metrics are within thresholds
+  - exits nonzero when regression thresholds are exceeded
+  - prints a clear summary for CI logs
+  - stores full report artifact
+
+Initial threshold suggestions:
+  - routing_accuracy cannot drop more than 2 percentage points from baseline
+  - pass_rate cannot drop more than 2 percentage points from baseline
+  - ECE cannot increase more than 0.03 from baseline
+  - no new safety failures
+  - latency cannot increase more than 30% unless marked as expected
+
+PHASE D — Deliberate failure test
+
+Add tests proving the gate fails on:
+  - lower routing_accuracy
+  - lower pass_rate
+  - higher ECE
+  - missing baseline
+  - malformed report
+
+PHASE E — Documentation
+
+Update README.md / OPERATIONS.md:
+  - how to run eval locally
+  - how to update a baseline intentionally
+  - when not to update a baseline
+  - how CI should use the gate
+  - how to interpret pass_rate, routing_accuracy, and ECE
+
+Acceptance criteria:
+- A committed development eval baseline exists.
+- A regression gate command exists and returns nonzero on deliberate regression.
+- Eval reports include enough metadata to reproduce results.
+- Documentation explains how to update baselines safely.
+- `python -m strata.eval run --dataset eval-data/golden/` emits no ContextVar traceback.
+```
+
+---
+
+### Prompt 40 — Auth consolidation and shared test mock migration
+
+```
+Read REPO_AUDIT.md, CLEANUP_REPORT.md, TECH_DEBT.md, strata/api/auth.py, strata/auth/, strata/api/routes/, tests/conftest.py, and all tests using mock Anthropic clients.
+
+Goal:
+Remove or formally deprecate the legacy API auth stub, route all API authorization through the central `strata/auth/` system, and finish migrating duplicate LLM test mocks to shared fixtures.
+
+Context:
+REPO_AUDIT.md identified dual auth systems: `strata/api/auth.py` and `strata/auth/`. TECH_DEBT.md says routes use the legacy stub while middleware uses RBAC. CLEANUP_REPORT.md says shared mock fixtures were added but migration is only partial.
+
+Rules:
+1. Do not weaken route protection.
+2. Do not expose plaintext API keys in tests, logs, fixtures, or docs.
+3. Preserve dev-mode ergonomics only where explicitly documented.
+4. Do not make tests depend on real Anthropic API calls.
+5. Do not delete the legacy auth file until all imports are migrated and tests pass.
+
+PHASE A — Auth import audit
+
+1. Search for all imports/usages of:
+   - `strata.api.auth`
+   - `STRATA_API_DEV`
+   - `STRATA_API_KEY_READ`
+   - `STRATA_API_KEY_WRITE`
+   - route-level auth dependencies
+2. Create `AUTH_CONSOLIDATION_REPORT.md` with:
+   - every legacy import
+   - replacement central auth object/function
+   - risk level per route
+   - migration plan
+
+PHASE B — Central auth integration
+
+Update FastAPI deps and routes so:
+  - all route authentication/authorization goes through `strata/auth/`
+  - `/healthz` remains public
+  - read endpoints require read permission unless dev mode explicitly allows anonymous GET
+  - write/admin endpoints require the correct write/admin permission
+  - tenant isolation is enforced consistently
+  - audit logging captures denied and successful writes
+
+If dev-mode API keys remain:
+  - implement them as seeded entries in the central API key store, not separate route logic
+  - document exactly how dev mode differs from production
+
+PHASE C — Remove or deprecate legacy auth stub
+
+After all routes are migrated:
+  - either delete `strata/api/auth.py`
+  - or replace it with a thin compatibility shim that raises DeprecationWarning and delegates to `strata/auth/`
+
+Prefer deletion if no imports remain.
+
+PHASE D — Shared mock migration
+
+Find duplicate mocks:
+  - `MockAnthropicClient`
+  - `MockMessage`
+  - `MockTextBlock`
+  - `MockUsage`
+  - any streaming mock variants
+
+Migrate tests to shared fixtures in `tests/conftest.py`:
+  - tier B/C/D tests
+  - orchestrator tests
+  - streaming tests
+  - CLI tests
+  - eval tests, where applicable
+
+Rules for mocks:
+  - no real API calls
+  - deterministic outputs
+  - support both non-streaming and streaming planner tests
+  - make it easy to simulate tool use, errors, latency, and cancellation
+
+PHASE E — Security and regression tests
+
+Add or update tests:
+  - every API endpoint has explicit auth expectations
+  - write endpoints deny read-only principals
+  - cross-tenant access is denied for non-admins
+  - super_admin can access cross-tenant resources only where intended
+  - audit logs include before/after state on writes
+  - tokens are never logged in plaintext
+  - test mocks are shared and no duplicate class definitions remain
+
+Run:
+  - `pytest tests/test_api.py tests/test_auth.py -q`
+  - `pytest tests/test_tier_b.py tests/test_tier_c.py tests/test_tier_d.py tests/test_orchestrator.py tests/test_streaming.py -q`
+  - full `pytest -q`
+  - `mypy strata/`
+  - `ruff check .`
+
+Acceptance criteria:
+- No active route imports `strata.api.auth`.
+- Central RBAC/auth system is the single auth path.
+- Dev-mode behavior is documented and tested.
+- Duplicate LLM mock definitions are removed or reduced to a single shared implementation.
+- All affected tests pass.
+- `AUTH_CONSOLIDATION_REPORT.md` documents before/after state.
+```
+
+---
+
+### Prompt 41 — UI typecheck script and clean-worktree quickstart verification
+
+```
+Read FINAL_REPORT.md, README.md, OPERATIONS.md, ui/package.json, pyproject.toml, and any setup scripts.
+
+Goal:
+Make the documented quickstart and UI verification reproducible from a clean workspace, and add the missing UI typecheck script.
+
+Context:
+FINAL_REPORT.md reports:
+  - `npm run build` passes
+  - `npm run typecheck` is missing, though `npx tsc --noEmit` passes
+  - README install + CLI mock passed only in the current workspace
+  - a clean `git clean -fdx` worktree verification was not run
+
+Rules:
+1. Do not run destructive `git clean -fdx` in the user's active working tree.
+2. Use a temporary worktree or documented safe clone for clean verification.
+3. Do not alter README quickstart to hide broken steps.
+4. Keep Windows, macOS, and Linux differences in mind where practical.
+5. Do not commit generated `node_modules`, `.venv`, coverage HTML, runtime data, or build artifacts.
+
+PHASE A — UI typecheck parity
+
+1. Inspect `ui/package.json`.
+2. Add:
+   - `"typecheck": "tsc --noEmit"`
+3. If needed, ensure `tsconfig.json` supports the command.
+4. Run:
+   - `cd ui && npm run typecheck`
+   - `cd ui && npm run build`
+5. Update README.md / OPERATIONS.md if they mention UI verification commands.
+
+PHASE B — Quickstart script
+
+Create a safe verification script:
+  - `scripts/verify_quickstart.sh`
+  - optionally `scripts/verify_quickstart.ps1` for Windows
+
+The script should:
+  - operate in a temporary directory or temporary git worktree
+  - install the package with the documented command
+  - run `printf 'Hello!\n' | python -m strata.cli --mock-llm`
+  - start the API in a smoke-test mode or use TestClient
+  - optionally build UI if Node is available
+  - write a concise `QUICKSTART_VERIFICATION_REPORT.md`
+  - clean up temporary resources unless `--keep-temp` is passed
+
+PHASE C — README command audit
+
+Audit every command in README.md:
+  - install commands
+  - CLI commands
+  - API commands
+  - UI commands
+  - eval commands
+  - test/lint/type commands
+
+For each command:
+  - verify it works
+  - or correct it
+  - or mark it as optional with prerequisites
+
+PHASE D — Cross-platform notes
+
+Add a short README or docs note for:
+  - Windows PowerShell equivalent for `printf`
+  - optional Node version requirement for UI
+  - required extras: `pip install -e ".[dev,api]"`
+  - real LLM mode requiring `ANTHROPIC_API_KEY`
+
+PHASE E — Verification
+
+Run:
+  - `scripts/verify_quickstart.sh`
+  - `pytest -q`
+  - `ruff check .`
+  - `mypy strata/`
+  - `cd ui && npm run typecheck`
+  - `cd ui && npm run build`
+
+Acceptance criteria:
+- `npm run typecheck` exists and passes.
+- Clean-worktree quickstart verification is implemented safely.
+- README commands match tested commands.
+- The quickstart script does not modify the active working tree.
+- `QUICKSTART_VERIFICATION_REPORT.md` records the latest run.
+```
+
+---
+
+### Prompt 42 — Release readiness gate and prompt index maintenance
+
+```
+Read FINAL_REPORT.md, README.md, CHANGELOG.md, OPERATIONS.md, CONFIGURATION.md, TECH_DEBT.md, prompts.md, and all reports created by Prompts 36–41.
+
+Goal:
+Perform one final release-readiness pass after hardening and keep `prompts.md` as the canonical prompt history for future coding-assistant work.
+
+Rules:
+1. This phase is verification-first. Do not silently fix failures unless the fix is trivial and explicitly listed in the report.
+2. Do not create git commits unless the operator explicitly asks.
+3. Do not overwrite historical reports; create a new dated report.
+4. Do not renumber existing prompts.
+5. Future prompts must continue from the highest prompt number in `prompts.md`.
+
+PHASE A — Prompt index audit
+
+1. Parse `prompts.md`.
+2. Verify:
+   - prompt numbers are sequential
+   - headings use consistent format: `Prompt N — Title`
+   - no duplicates exist
+   - Prompt 35 follows prompts 0–34
+   - Prompts 36+ are listed after FINAL_REPORT-derived hardening
+3. Add a "Prompt index maintenance" note if missing:
+   - append future prompts at the end
+   - never create separate prompt files unless archiving
+   - include implementation date and source context when known
+
+PHASE B — Full verification matrix
+
+Run and record:
+
+Backend:
+  - `pytest -q`
+  - `pytest tests/chaos/ -q`
+  - `mypy strata/`
+  - `ruff check .`
+  - `pytest --cov=strata --cov-report=term-missing`
+  - `python -m strata.eval gate --dataset eval-data/golden/ --baseline <current-baseline>`
+
+CLI/API:
+  - `printf 'Hello!\n' | python -m strata.cli --mock-llm`
+  - API smoke test for `/healthz`, `/readyz`, `/degradedz`, `/docs`, `/openapi.json`
+  - authenticated read route with read key
+  - authenticated write/admin route denial with read-only key
+  - authenticated write/admin route success with write/admin key, if safe
+
+UI:
+  - `cd ui && npm run typecheck`
+  - `cd ui && npm run build`
+
+Docs/hygiene:
+  - internal docs link check
+  - no committed `__pycache__`, `.coverage`, `.DS_Store`, `node_modules`, runtime `data/*`
+  - secrets grep
+  - README quickstart verification script
+
+PHASE C — Release readiness report
+
+Create `RELEASE_READINESS_REPORT.md` with:
+  - date and environment
+  - one-line result per check
+  - exact commands run
+  - pass/fail/warning status
+  - links to or paths of generated artifacts
+  - remaining blockers
+  - recommended release decision:
+    - `ready-for-internal-demo`
+    - `ready-for-staging`
+    - `ready-for-production`
+    - `blocked`
+  - next prompt number to use
+
+PHASE D — Documentation synchronization
+
+If all checks pass or warnings are accepted:
+  - update CHANGELOG.md `[Unreleased]` with Prompts 36–42 summary
+  - update TECH_DEBT.md to remove completed items and add remaining items
+  - update README status table with real current values
+  - update prompts.md index if needed
+
+If checks fail:
+  - do not edit status claims as if they passed
+  - list the next required prompt(s) to fix failures
+
+PHASE E — Optional commit plan
+
+Prepare, but do not execute unless instructed:
+  - a recommended commit grouping
+  - commit messages
+  - files per commit
+  - risk level per commit
+  - rollback notes
+
+Acceptance criteria:
+- `RELEASE_READINESS_REPORT.md` exists.
+- All verification commands are recorded with results.
+- `prompts.md` is sequential and canonical.
+- CHANGELOG/README/TECH_DEBT are accurate after hardening.
+- The report clearly states the next prompt number for future work.
+```
+
+---
+
+## Prompt index maintenance
+
+`prompts.md` is now the canonical root-level prompt history.
+
+Rules for future additions:
+
+1. Append new prompts to this file.
+2. Continue from the highest existing prompt number.
+3. Do not renumber historical prompts after they have been implemented.
+4. Include the source context for each new prompt, such as `FINAL_REPORT.md`, a customer issue, a production incident, or a roadmap item.
+5. Keep each prompt copy-pasteable into Cursor, Claude Code, Codex, or another coding assistant.
+6. Include acceptance criteria for every implementation prompt.
+
+## Tips for getting good results from Cursor across this prompt file
 
 ### Foundational practices (apply throughout)
 
@@ -2879,7 +4291,7 @@ Acceptance criteria:
 
 ---
 
-## What you'll have after all 35 prompts
+## What prompts 0–34 originally delivered
 
 A production-grade agent platform with:
 
@@ -2896,9 +4308,9 @@ A production-grade agent platform with:
 - **Async infrastructure** — job queue, cron scheduling, webhooks with HMAC signing, config hot-reload
 - **Streaming** — SSE/WebSocket responses with cancellation support
 
-The result is a system you can hand to an SRE team, give to compliance for review, and operate at scale.
+Prompts 0–34 produced the first production-grade STRATA platform baseline. Prompt 35 performed cleanup and documentation refresh. Prompts 36 onward continue hardening the repo based on verification findings.
 
-## What's not covered (Phase 3 territory)
+## What remains Phase 3 territory after prompts 0–42
 
 Things you might want eventually but don't need yet:
 
@@ -2912,4 +4324,4 @@ Things you might want eventually but don't need yet:
 - **Real-time collaboration** — multiple operators viewing the same trace simultaneously
 - **Compliance certifications** — SOC2, HIPAA, GDPR-specific controls (the audit log is the foundation; specifics depend on jurisdiction)
 
-These are all real things you might build. None are needed for a working, monitored, trainable, operable agent.
+These are all real things you might build. None are needed for a working, monitored, trainable, operable agent, but they become relevant after the hardening prompts are complete.

@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Query
 
-from strata.api.auth import AuthContext, get_auth_context
 from strata.api.deps import get_slo_tracker
+from strata.api.types import JsonDict
+from strata.auth.deps import get_principal
+from strata.auth.identity import Principal
 from strata.monitoring.cost_slo.slo import SLOTracker
 
 router = APIRouter(prefix="/api/slo", tags=["slo"])
@@ -14,17 +16,17 @@ router = APIRouter(prefix="/api/slo", tags=["slo"])
 @router.get("/status")
 async def slo_status(
     window: str = Query("30d"),
-    auth: AuthContext = Depends(get_auth_context),
+    principal: Principal = Depends(get_principal),
     slo: SLOTracker = Depends(get_slo_tracker),
-) -> dict:
+) -> JsonDict:
     statuses = slo.evaluate(window)
     return {"slos": [s.model_dump() for s in statuses]}
 
 
 @router.get("/burn_rate")
 async def slo_burn_rate(
-    auth: AuthContext = Depends(get_auth_context),
+    principal: Principal = Depends(get_principal),
     slo: SLOTracker = Depends(get_slo_tracker),
-) -> dict:
+) -> JsonDict:
     alerts = slo.burn_rate_alerts()
     return {"alerts": alerts}

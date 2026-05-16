@@ -27,6 +27,7 @@ from strata.api.routes import (
     websocket,
 )
 from strata.api.schemas import HealthResponse, ReadinessResponse
+from strata.api.types import JsonDict
 from strata.auth.middleware import AuthMiddleware
 from strata.config import load_config
 from strata.jobs.config_reload import reload_config as hot_reload_config
@@ -71,7 +72,7 @@ async def healthz() -> HealthResponse:
 
 
 @app.get("/degradedz")
-async def degradedz() -> dict:
+async def degradedz() -> JsonDict:
     try:
         coord = get_resilience()
         return coord.degraded_status()
@@ -80,7 +81,7 @@ async def degradedz() -> dict:
 
 
 @app.post("/api/admin/config/reload")
-async def config_reload() -> dict:
+async def config_reload() -> JsonDict:
     return hot_reload_config()
 
 

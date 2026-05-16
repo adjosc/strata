@@ -7,8 +7,10 @@ from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, Query
 
-from strata.api.auth import AuthContext, get_auth_context
 from strata.api.deps import get_trace_store
+from strata.api.types import JsonDict
+from strata.auth.deps import get_principal
+from strata.auth.identity import Principal
 from strata.monitoring.trace_store import TraceStore
 from strata.observability import MetricsRegistry
 
@@ -19,17 +21,17 @@ _registry = MetricsRegistry()
 
 @router.get("")
 async def get_metrics(
-    auth: AuthContext = Depends(get_auth_context),
-) -> dict:
+    principal: Principal = Depends(get_principal),
+) -> JsonDict:
     return {"metrics": _registry.prometheus_text().splitlines()[:200]}
 
 
 @router.get("/summary")
 async def dashboard_summary(
     window: str = Query("24h"),
-    auth: AuthContext = Depends(get_auth_context),
+    principal: Principal = Depends(get_principal),
     store: TraceStore = Depends(get_trace_store),
-) -> dict:
+) -> JsonDict:
     try:
         delta = TraceStore.parse_window(window)
     except ValueError:

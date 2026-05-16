@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
-from strata.api.auth import AuthContext, get_auth_context, log_audit, require_write
+from strata.api.types import JsonDict
+from strata.auth.deps import get_audit_logger, get_principal, require_editor
+from strata.auth.identity import Principal
 from strata.safety.policy import SafetyPolicy
 
 router = APIRouter(prefix="/api/policies", tags=["policies"])
@@ -27,7 +28,7 @@ class ApprovalAction(BaseModel):
 
 
 @router.get("")
-async def list_policies(auth: AuthContext = Depends(get_auth_context)) -> dict:
+async def list_policies(principal: Principal = Depends(get_principal)) -> JsonDict:
     POLICY_DIR.mkdir(parents=True, exist_ok=True)
     items = []
     for path in POLICY_DIR.glob("*.yaml"):
@@ -38,7 +39,7 @@ async def list_policies(auth: AuthContext = Depends(get_auth_context)) -> dict:
 
 
 @router.get("/{name}")
-async def get_policy(name: str, auth: AuthContext = Depends(get_auth_context)) -> dict:
+async def get_policy(name: str, principal: Principal = Depends(get_principal)) -> JsonDict:
     for base in (DRAFT_DIR, POLICY_DIR):
         path = base / f"{name}.yaml"
         if path.exists():
@@ -50,20 +51,24 @@ async def get_policy(name: str, auth: AuthContext = Depends(get_auth_context)) -
 async def save_draft(
     name: str,
     body: PolicyBody,
-    auth: AuthContext = Depends(require_write),
-) -> dict:
+    principal: Principal = Depends(require_editor),
+) -> JsonDict:
     DRAFT_DIR.mkdir(parents=True, exist_ok=True)
     path = DRAFT_DIR / f"{name}.yaml"
     path.write_text(body.content, encoding="utf-8")
-    log_audit(auth.identity, "policy_draft", name)
+    get_audit_logger().log_principal(
+        principal,
+        "policy_draft",
+        resource={"name": name},
+    )
     return {"status": "draft_saved", "name": name}
 
 
 @router.post("/{name}/approve")
 async def approve_policy(
     name: str,
-    auth: AuthContext = Depends(require_write),
-) -> dict:
+    principal: Principal = Depends(require_editor),
+) -> JsonDict:
     draft = DRAFT_DIR / f"{name}.yaml"
     if not draft.exists():
         raise HTTPException(status_code=404, detail="No draft to approve")
@@ -72,18 +77,15 @@ async def approve_policy(
     target = POLICY_DIR / f"{name}.yaml"
     target.write_text(draft.read_text(encoding="utf-8"), encoding="utf-8")
     draft.unlink()
-    log_audit(auth.identity, "policy_approve", name)
+    get_audit_logger().log_principal(
+        principal,
+        "policy_approve",
+        resource={"name": name},
+    )
     return {"status": "deployed", "name": name}
 
 
 @router.get("/audit/log")
-async def policy_audit(auth: AuthContext = Depends(get_auth_context)) -> dict:
-    from strata.api.auth import AUDIT_PATH
-
-    if not AUDIT_PATH.exists():
-        return {"entries": []}
-    entries = []
-    for line in AUDIT_PATH.read_text(encoding="utf-8").splitlines():
-        if line.strip():
-            entries.append(json.loads(line))
-    return {"entries": entries[-100:]}
+async def policy_audit(principal: Principal = Depends(get_principal)) -> JsonDict:
+    entries = get_audit_logger().search(limit=100)
+    return {"entries": entries}

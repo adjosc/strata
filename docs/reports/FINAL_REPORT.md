@@ -1,7 +1,7 @@
 # Final Verification Report (Phase D)
 
 **Date:** 2026-05-16  
-**Prompt:** [cleanup-prompt.md](cleanup-prompt.md) — Phase D (report only, no fixes)  
+**Prompt:** Prompt 35 (cleanup) — Phase D (report only, no fixes); see [prompts.md](../../prompts.md)  
 **Environment:** Windows 10, Python 3.11.9, Node (ui build)
 
 ## Executive summary
@@ -147,13 +147,13 @@ Verified via `TestClient` with `STRATA_API_DEV=true` (no live uvicorn process).
 
 ### CHECK 9 — Documentation links
 
-Parsed internal links in: `README.md`, `OPERATIONS.md`, `CONFIGURATION.md`, `CHANGELOG.md`, `architecture.md`.
+Parsed internal links in root `README.md`, `architecture.md`, `prompts.md`, and `docs/reports/`, `docs/logs/`.
 
 | Result |
 |--------|
-| **PASS** — 0 broken relative links |
+| **PASS** — 0 broken relative links (after docs consolidation) |
 
-Targets verified include: `LICENSE`, `TECH_DEBT.md`, `architecture.md`, `CONFIGURATION.md`, `OPERATIONS.md`, `docs/monitoring-runbook.md`.
+Targets include: `LICENSE`, `docs/reports/TECH_DEBT.md`, `architecture.md`, `docs/reports/CONFIGURATION.md`, `docs/logs/monitoring-runbook.md`.
 
 Code symbol spot-check was not automated; module paths in README feature table match existing packages.
 

@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from strata.api.deps import get_webhook_dispatcher
+from strata.api.types import JsonDict
 from strata.auth.authorization import AuthorizationService
 from strata.auth.identity import Principal, PrincipalType, Role
 from strata.jobs.webhooks import WebhookDispatcher, WebhookSubscription
@@ -22,7 +23,7 @@ class WebhookBody(BaseModel):
 
 
 def _principal(request: Request) -> Principal:
-    p = getattr(request.state, "principal", None)
+    p: Principal | None = getattr(request.state, "principal", None)
     if p is None:
         return Principal(id="anon", type=PrincipalType.ANONYMOUS, roles=[Role.VIEWER])
     return p
@@ -32,7 +33,7 @@ def _principal(request: Request) -> Principal:
 async def list_webhooks(
     request: Request,
     dispatcher: WebhookDispatcher = Depends(get_webhook_dispatcher),
-) -> dict:
+) -> JsonDict:
     _authz.require(_principal(request), "webhooks:read")
     tenant = _principal(request).tenant_id or "default"
     subs = [s for s in dispatcher.subscriptions if s.tenant_id == tenant]
@@ -44,7 +45,7 @@ async def create_webhook(
     body: WebhookBody,
     request: Request,
     dispatcher: WebhookDispatcher = Depends(get_webhook_dispatcher),
-) -> dict:
+) -> JsonDict:
     _authz.require(_principal(request), "webhooks:write")
     sub = WebhookSubscription(
         tenant_id=body.tenant_id,
@@ -61,7 +62,7 @@ async def delete_webhook(
     sub_id: str,
     request: Request,
     dispatcher: WebhookDispatcher = Depends(get_webhook_dispatcher),
-) -> dict:
+) -> JsonDict:
     _authz.require(_principal(request), "webhooks:write")
     dispatcher.unsubscribe(sub_id)
     return {"status": "deleted"}
@@ -72,7 +73,7 @@ async def test_webhook(
     sub_id: str,
     request: Request,
     dispatcher: WebhookDispatcher = Depends(get_webhook_dispatcher),
-) -> dict:
+) -> JsonDict:
     _authz.require(_principal(request), "webhooks:write")
     if not any(s.id == sub_id for s in dispatcher.subscriptions):
         raise HTTPException(status_code=404, detail="Subscription not found")

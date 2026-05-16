@@ -12,12 +12,13 @@
 |---|---|
 | **Version** | 0.1.0 (`pyproject.toml`) |
 | **Python** | 3.11+ |
-| **Tests** | 217 passed, 3 skipped (see `pytest`) |
+| **Tests** | 239 passed (see `pytest`) |
 | **Lint** | `ruff check .` clean |
-| **Types** | `mypy strata/` strict |
+| **Types** | `mypy strata/` strict (150 files) |
+| **Coverage** | ~76% package (`fail_under=45`) |
 | **License** | MIT ([LICENSE](LICENSE)) |
 
-Coverage is currently configured for `strata/contracts.py` only; see [TECH_DEBT.md](TECH_DEBT.md).
+Hardening reports: [docs/reports/](docs/reports/) ([release readiness](docs/reports/RELEASE_READINESS_REPORT.md)).
 
 ---
 
@@ -186,14 +187,18 @@ curl -N -X POST http://localhost:8000/api/agent/stream \
 
 ```bash
 python -m strata.eval run --dataset eval-data/golden/
-python -m strata.eval compare --baseline eval-data/baselines.json
+python -m strata.eval gate --dataset eval-data/golden/ --baseline eval-data/baselines/baseline-golden-dev.json
+python -m strata.eval compare report-a.json report-b.json
+python -m strata.eval baseline set path/to/report.json
 ```
+
+See [docs/reports/EVAL_BASELINE_REPORT.md](docs/reports/EVAL_BASELINE_REPORT.md) for metrics and baseline update policy.
 
 ---
 
 ## Configuration
 
-Primary file: `strata.yaml`. Full reference: [CONFIGURATION.md](CONFIGURATION.md).
+Primary file: `strata.yaml`. Full reference: [docs/reports/CONFIGURATION.md](docs/reports/CONFIGURATION.md).
 
 Environment variables:
 
@@ -223,7 +228,7 @@ ui/               # Next.js operator console
 eval-data/        # Golden eval datasets
 playbooks/        # YAML playbooks
 policies/         # Safety policies
-docs/             # Runbooks
+docs/             # [reports/](docs/reports/), [logs/](docs/logs/) — see [docs/README.md](docs/README.md)
 ```
 
 ---
@@ -239,10 +244,24 @@ Monitoring runbook: [docs/monitoring-runbook.md](docs/monitoring-runbook.md)
 ## Development
 
 ```bash
-pytest                          # full suite
-pytest tests/chaos/             # chaos / resilience
+pytest                                    # full suite
+pytest --cov=strata --cov-report=term-missing
+pytest tests/chaos/                       # chaos / resilience
 ruff check .
-mypy strata/
+mypy strata/                              # or: scripts/check_types.sh
+cd ui && npm run typecheck && npm run build
+```
+
+### Quickstart verification (optional)
+
+```bash
+bash scripts/verify_quickstart.sh
+```
+
+On Windows without bash, use PowerShell equivalent for CLI input:
+
+```powershell
+"Hello!" | python -m strata.cli --mock-llm
 ```
 
 Pre-commit hooks are not configured; run the above manually or in CI.
@@ -264,7 +283,7 @@ Pre-commit hooks are not configured; run the above manually or in CI.
 
 ## Contributing
 
-See [TECH_DEBT.md](TECH_DEBT.md) for known gaps. Open issues/PRs welcome.
+See [docs/reports/TECH_DEBT.md](docs/reports/TECH_DEBT.md) for known gaps. Open issues/PRs welcome.
 
 ---
 

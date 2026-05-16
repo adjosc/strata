@@ -25,7 +25,7 @@ class RetryHandler:
     def _delay(self, attempt: int) -> float:
         delay = min(self.max_delay, self.base_delay * (2**attempt))
         jitter = delay * self.jitter_factor * random.random()
-        return delay + jitter
+        return float(delay + jitter)
 
     async def run(
         self,

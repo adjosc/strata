@@ -18,7 +18,7 @@ from strata.contracts import (
     tier_response,
 )
 from strata.memory.hierarchy import MemoryContext
-from strata.observability import metrics, span, trace_id_var
+from strata.observability import metrics, span, trace_context
 from strata.reflection import schedule_reflection
 from strata.resilience.circuit_breaker import CircuitOpenError
 from strata.streaming.cancellation import CancellationToken, CancelledError
@@ -57,22 +57,38 @@ async def handle_stream(
 ) -> AsyncIterator[StreamEvent]:
     """Yield stream events for a request."""
     token = cancel or CancellationToken()
-    trace_token = trace_id_var.set(request.trace_id)
-    structlog.contextvars.clear_contextvars()
-    structlog.contextvars.bind_contextvars(
-        trace_id=request.trace_id,
-        tenant_id=request.tenant_id,
-    )
     bound_logger = logger.bind(trace_id=request.trace_id, tenant_id=request.tenant_id)
-    dropped_fine = False
+    dropped_fine: list[bool] = [False]
 
     async def emit(event: StreamEvent) -> StreamEvent:
-        nonlocal dropped_fine
-        if drop_fine_on_backpressure and dropped_fine and not event.is_coarse():
+        if drop_fine_on_backpressure and dropped_fine[0] and not event.is_coarse():
             return event
         token.check()
         return event
 
+    async with trace_context(request.trace_id, tenant_id=request.tenant_id):
+        async for event in _handle_stream_body(
+            orch,
+            request,
+            token=token,
+            emit=emit,
+            bound_logger=bound_logger,
+            drop_fine_on_backpressure=drop_fine_on_backpressure,
+            dropped_fine=dropped_fine,
+        ):
+            yield event
+
+
+async def _handle_stream_body(
+    orch: Orchestrator,
+    request: AgentRequest,
+    *,
+    token: CancellationToken,
+    emit: Any,
+    bound_logger: Any,
+    drop_fine_on_backpressure: bool,
+    dropped_fine: list[bool],
+) -> AsyncIterator[StreamEvent]:
     try:
         yield await emit(_event(request.trace_id, StreamEventType.REQUEST_RECEIVED, content=request.content))
         token.check()
@@ -151,7 +167,7 @@ async def handle_stream(
             tier_resp: TierResponse[str] | None = None
             async for sub in _invoke_tier_stream(orch, current_tier, request, memory_context, token):
                 if sub.type == StreamEventType.RESPONSE_TOKEN and drop_fine_on_backpressure:
-                    dropped_fine = True
+                    dropped_fine[0] = True
                 yield await emit(sub)
                 if sub.type == StreamEventType.RESPONSE_PARTIAL:
                     tier_resp = TierResponse.model_validate(sub.data["tier_response"])
@@ -283,8 +299,6 @@ async def handle_stream(
         yield _event(request.trace_id, StreamEventType.ERROR, message=str(exc))
         resp = orch._error_response(request, str(exc), CostRecord())
         yield _event(request.trace_id, StreamEventType.RESPONSE_COMPLETED, response=resp.model_dump())
-    finally:
-        trace_id_var.reset(trace_token)
 
 
 async def _invoke_tier_stream(
@@ -294,7 +308,11 @@ async def _invoke_tier_stream(
     memory_context: MemoryContext,
     token: CancellationToken,
 ) -> AsyncIterator[StreamEvent]:
-    planner = None
+    from strata.tiers.tier_b_small import TierBPlanner
+    from strata.tiers.tier_c_full import TierCPlanner
+    from strata.tiers.tier_d_reasoning import TierDPlanner
+
+    planner: TierBPlanner | TierCPlanner | TierDPlanner | None = None
     if tier == Tier.SMALL_LLM:
         planner = orch._tier_b
     elif tier == Tier.FULL_LLM:

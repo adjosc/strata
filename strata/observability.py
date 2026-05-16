@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import sys
 import time
@@ -18,6 +19,34 @@ import structlog
 trace_id_var: ContextVar[str | None] = ContextVar("trace_id", default=None)
 tier_var: ContextVar[str | None] = ContextVar("tier", default=None)
 span_id_var: ContextVar[str | None] = ContextVar("span_id", default=None)
+
+
+def _safe_reset(var: ContextVar[Any], token: Token[Any]) -> None:
+    """Reset a ContextVar token; ignore cross-task generator finalization."""
+    # Async generators may be closed from a different asyncio Task than the one
+    # that called set(); the token is then invalid in this context.
+    with contextlib.suppress(ValueError):
+        var.reset(token)
+
+
+@asynccontextmanager
+async def trace_context(
+    trace_id: str,
+    *,
+    tenant_id: str | None = None,
+) -> AsyncIterator[None]:
+    """Bind trace_id for the duration of a request/stream in this task."""
+    trace_token = trace_id_var.set(trace_id)
+    structlog.contextvars.clear_contextvars()
+    bind: dict[str, str] = {"trace_id": trace_id}
+    if tenant_id is not None:
+        bind["tenant_id"] = tenant_id
+    structlog.contextvars.bind_contextvars(**bind)
+    try:
+        yield
+    finally:
+        _safe_reset(trace_id_var, trace_token)
+        structlog.contextvars.clear_contextvars()
 
 
 @dataclass
@@ -150,8 +179,8 @@ async def span(name: str, **attributes: Any) -> AsyncIterator[Span]:
         updated = list(_active_spans.get() or [])
         if updated:
             updated.pop()
-        _active_spans.reset(spans_token)
-        span_id_var.reset(span_token)
+        _safe_reset(_active_spans, spans_token)
+        _safe_reset(span_id_var, span_token)
 
 
 def get_active_spans() -> list[Span]:

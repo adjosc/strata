@@ -46,7 +46,7 @@ For operators running STRATA in staging or production.
 
 ### Alerts
 
-See [docs/monitoring-runbook.md](docs/monitoring-runbook.md):
+See [monitoring-runbook.md](../logs/monitoring-runbook.md):
 
 - Drift (PSI thresholds)
 - Quality regression (eval + feedback)
@@ -120,4 +120,4 @@ See [docs/monitoring-runbook.md](docs/monitoring-runbook.md):
 
 ## 5. Capacity planning
 
-See [architecture.md](architecture.md) section 15. Scale bulkheads (`resilience.bulkheads`) and worker concurrency (`jobs.workers`) with measured queue depth from `/api/jobs`.
+See [architecture.md](../../architecture.md) section 15. Scale bulkheads (`resilience.bulkheads`) and worker concurrency (`jobs.workers`) with measured queue depth from `/api/jobs`.

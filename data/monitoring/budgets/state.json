@@ -37,7 +37,7 @@
   },
   "user:block-user": {
     "key": "user:block-user",
-    "spent": 0.12999999999999998,
+    "spent": 0.17,
     "window_start": "2026-05-16T17:03:22.249595+00:00",
     "audit_log": []
   }

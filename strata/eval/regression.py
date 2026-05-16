@@ -104,6 +104,21 @@ class RegressionDetector:
                 ),
             )
 
+        pass_rate_drop = float(base.get("pass_rate", 0.0)) - float(cur.get("pass_rate", 0.0))
+        if pass_rate_drop > self.accuracy_pp:
+            severity = "high" if pass_rate_drop > self.accuracy_pp * 2 else "medium"
+            report.add(
+                MetricRegression(
+                    metric="pass_rate",
+                    baseline=float(base.get("pass_rate", 0.0)),
+                    current=float(cur.get("pass_rate", 0.0)),
+                    delta=-pass_rate_drop,
+                    threshold=self.accuracy_pp,
+                    severity=severity,
+                    message=f"Pass rate dropped {pass_rate_drop:.3f}",
+                ),
+            )
+
         ece_delta = float(cur.get("ece", 0.0)) - float(base.get("ece", 0.0))
         if ece_delta > self.ece_delta:
             report.add(

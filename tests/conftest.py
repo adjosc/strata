@@ -66,3 +66,10 @@ def tool_registry() -> ToolRegistry:
 @pytest.fixture
 def mock_llm_client() -> MockAnthropicClient:
     return MockAnthropicClient()
+
+
+@pytest.fixture
+def mock_orchestrator(mock_llm_client: MockAnthropicClient):
+    from strata.factory import build_orchestrator
+
+    return build_orchestrator(client=mock_llm_client)

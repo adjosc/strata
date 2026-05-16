@@ -6,8 +6,10 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, Query
 
-from strata.api.auth import AuthContext, get_auth_context
 from strata.api.deps import get_trace_store
+from strata.api.types import JsonDict
+from strata.auth.deps import get_principal
+from strata.auth.identity import Principal
 from strata.monitoring.drift.baselines import BaselineManager
 from strata.monitoring.drift.detectors import DriftMonitoringService
 from strata.monitoring.trace_store import TraceStore
@@ -19,9 +21,9 @@ router = APIRouter(prefix="/api/drift", tags=["drift"])
 @router.get("/status")
 async def drift_current(
     window: str = Query("7d"),
-    auth: AuthContext = Depends(get_auth_context),
+    principal: Principal = Depends(get_principal),
     store: TraceStore = Depends(get_trace_store),
-) -> dict:
+) -> JsonDict:
     try:
         delta = TraceStore.parse_window(window)
     except ValueError:
@@ -40,7 +42,7 @@ async def drift_current(
 
 
 @router.get("/history")
-async def drift_history(auth: AuthContext = Depends(get_auth_context)) -> dict:
+async def drift_history(principal: Principal = Depends(get_principal)) -> JsonDict:
     history_path = Path("data/monitoring/drift_history.jsonl")
     if not history_path.exists():
         return {"events": []}
@@ -51,7 +53,7 @@ async def drift_history(auth: AuthContext = Depends(get_auth_context)) -> dict:
 
 
 @router.get("/baselines")
-async def drift_baselines(auth: AuthContext = Depends(get_auth_context)) -> dict:
+async def drift_baselines(principal: Principal = Depends(get_principal)) -> JsonDict:
     mgr = BaselineManager()
     root = mgr._root  # noqa: SLF001
     names = [p.stem for p in root.glob("*.json")] if root.exists() else []

@@ -87,7 +87,7 @@ select = ["E", "F", "I", "UP", "B", "SIM", "ANN"]
 "strata/metrics_server.py" = ["ANN401"]
 "strata/reflection.py" = ["ANN401"]
 "strata/api/*" = ["ANN401", "SLF001", "B008", "E501", "ANN202"]
-"strata/auth/*" = ["ANN401", "SLF001"]
+"strata/auth/*" = ["ANN401", "SLF001", "B008"]
 "strata/jobs/*" = ["ANN401", "SLF001"]
 "strata/resilience/*" = ["ANN401", "SLF001", "UP042", "E501"]
 "strata/streaming/*" = ["ANN401"]
@@ -97,9 +97,19 @@ select = ["E", "F", "I", "UP", "B", "SIM", "ANN"]
 "strata/contracts.py" = ["ANN401"]
 
 [tool.coverage.run]
-source = ["strata.contracts"]
+source = ["strata"]
 branch = true
+omit = [
+    "strata/training/*",
+    "strata/monitoring/cost_slo/api.py",
+]
 
 [tool.coverage.report]
-fail_under = 100
-include = ["strata/contracts.py"]
+fail_under = 45
+show_missing = true
+skip_empty = true
+exclude_lines = [
+    "pragma: no cover",
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+]

@@ -6,7 +6,9 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends
 
-from strata.api.auth import AuthContext, get_auth_context
+from strata.api.types import JsonDict
+from strata.auth.deps import get_principal
+from strata.auth.identity import Principal
 
 router = APIRouter(prefix="/api/eval", tags=["eval"])
 
@@ -14,7 +16,7 @@ GOLDEN_DIR = Path("eval-data/golden")
 
 
 @router.get("/datasets")
-async def list_datasets(auth: AuthContext = Depends(get_auth_context)) -> dict:
+async def list_datasets(principal: Principal = Depends(get_principal)) -> JsonDict:
     if not GOLDEN_DIR.exists():
         return {"datasets": []}
     datasets = [p.stem for p in GOLDEN_DIR.glob("*.jsonl")]
@@ -22,10 +24,8 @@ async def list_datasets(auth: AuthContext = Depends(get_auth_context)) -> dict:
 
 
 @router.get("/baselines")
-async def list_baselines(auth: AuthContext = Depends(get_auth_context)) -> dict:
-    baseline_path = Path("eval-data/baselines.json")
-    if baseline_path.exists():
-        import json
-
-        return json.loads(baseline_path.read_text(encoding="utf-8"))
-    return {"baselines": {}}
+async def list_baselines(principal: Principal = Depends(get_principal)) -> JsonDict:
+    baseline_dir = Path("eval-data/baselines")
+    if not baseline_dir.exists():
+        return {"baselines": []}
+    return {"baselines": [p.name for p in sorted(baseline_dir.glob("*.json"))]}
