@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from typing import Any, Awaitable, Callable, TypeVar
+from typing import Any, TypeVar
 
 from strata.contracts import Tier
 from strata.resilience.bulkhead import Bulkhead
@@ -98,7 +99,10 @@ class ResilienceCoordinator:
             return await self.timeout.run(tier, fn, cancel=cancel)
 
         async def _with_retry() -> T:
-            return await self.retry.run(_inner, is_retryable=lambda e: not isinstance(e, CircuitOpenError))
+            def _retryable(exc: Exception) -> bool:
+                return not isinstance(exc, CircuitOpenError)
+
+            return await self.retry.run(_inner, is_retryable=_retryable)
 
         return await bulkhead.run(lambda: breaker.call(_with_retry))
 

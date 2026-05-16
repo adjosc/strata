@@ -12,6 +12,7 @@ from strata.jobs.registry import build_default_registry
 from strata.jobs.scheduler import JobScheduler, ScheduledJob, cron_matches
 from strata.jobs.worker import JobWorker
 
+
 @pytest.mark.asyncio
 async def test_queue_enqueue_dequeue() -> None:
     q = InMemoryQueue()

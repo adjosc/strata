@@ -5,7 +5,7 @@ from __future__ import annotations
 import base64
 import json
 import time
-from typing import Any, Protocol
+from typing import Protocol
 
 from strata.auth.identity import Principal, PrincipalType, Role
 from strata.auth.tokens import ApiKeyStore

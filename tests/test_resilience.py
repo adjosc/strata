@@ -6,12 +6,12 @@ import asyncio
 
 import pytest
 
-from strata.resilience.bulkhead import Bulkhead, BulkheadFullError
+from strata.contracts import Tier
+from strata.resilience.bulkhead import Bulkhead
 from strata.resilience.circuit_breaker import CircuitBreaker, CircuitOpenError, CircuitState
 from strata.resilience.fallback import FallbackChain
-from strata.resilience.retry import RetryHandler, RetryableError
+from strata.resilience.retry import RetryableError, RetryHandler
 from strata.resilience.timeout import TimeoutEnforcer, TimeoutError
-from strata.contracts import Tier
 
 
 @pytest.mark.asyncio

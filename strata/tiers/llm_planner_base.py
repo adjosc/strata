@@ -10,9 +10,6 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import Any, Protocol, runtime_checkable
 
-from strata.streaming.cancellation import CancellationToken
-from strata.streaming.events import StreamEvent, StreamEventType
-
 from strata.contracts import (
     AgentRequest,
     CostRecord,
@@ -24,6 +21,8 @@ from strata.contracts import (
 from strata.memory.hierarchy import MemoryContext
 from strata.observability import metrics, span
 from strata.safety.engine import SafetyEngine
+from strata.streaming.cancellation import CancellationToken
+from strata.streaming.events import StreamEvent, StreamEventType
 from strata.tools.permission_gate import PermissionGate
 from strata.tools.registry import Tool, ToolRegistry
 

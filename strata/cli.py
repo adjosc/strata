@@ -108,7 +108,11 @@ def main(argv: list[str] | None = None) -> None:
     )
     args = parser.parse_args(argv)
 
-    if args.accept_playbook:
+    if args.accept_playbook and (
+        "/" in args.accept_playbook
+        or "\\" in args.accept_playbook
+        or args.accept_playbook.endswith(".yaml")
+    ):
         from strata.jobs.playbook_promotion import accept_candidate
 
         target = accept_candidate(args.accept_playbook)

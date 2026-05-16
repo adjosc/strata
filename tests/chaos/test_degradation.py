@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from strata.resilience.circuit_breaker import CircuitBreaker, CircuitOpenError, CircuitState
+from strata.resilience.circuit_breaker import CircuitOpenError, CircuitState
 from strata.resilience.coordinator import ResilienceCoordinator
 
 

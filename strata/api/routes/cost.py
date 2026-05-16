@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Query
 
 from strata.api.auth import AuthContext, get_auth_context
-from strata.api.deps import get_budget_tracker, get_slo_tracker, get_trace_store
+from strata.api.deps import get_budget_tracker, get_trace_store
 from strata.monitoring.cost_slo.budgets import BudgetTracker
 from strata.monitoring.trace_store import TraceStore
 

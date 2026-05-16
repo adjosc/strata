@@ -22,7 +22,16 @@ wheels/
 .ruff_cache/
 .pytest_cache/
 .coverage
+.coverage.*
 htmlcov/
+*.egg-info/
+.ruff_cache/
+data/api/
+data/auth/
+data/monitoring/
+data/shadow/
+data/traces/
+.cursor/
 .venv/
 venv/
 env/

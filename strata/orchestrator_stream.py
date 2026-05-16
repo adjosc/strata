@@ -17,6 +17,12 @@ from strata.contracts import (
     TierResponse,
     tier_response,
 )
+from strata.memory.hierarchy import MemoryContext
+from strata.observability import metrics, span, trace_id_var
+from strata.reflection import schedule_reflection
+from strata.resilience.circuit_breaker import CircuitOpenError
+from strata.streaming.cancellation import CancellationToken, CancelledError
+from strata.streaming.events import StreamEvent, StreamEventType
 
 MEMORY_SCOPE_BY_TIER: dict[Tier, list[str]] = {
     Tier.PLAYBOOK: ["l0"],
@@ -31,12 +37,6 @@ TIER_CONFIDENCE_THRESHOLDS: dict[Tier, float] = {
     Tier.FULL_LLM: 0.50,
     Tier.REASONING: 0.50,
 }
-from strata.memory.hierarchy import MemoryContext
-from strata.observability import metrics, span, tier_var, trace_id_var
-from strata.reflection import schedule_reflection
-from strata.resilience.circuit_breaker import CircuitOpenError
-from strata.streaming.cancellation import CancelledError, CancellationToken
-from strata.streaming.events import StreamEvent, StreamEventType
 
 if TYPE_CHECKING:
     from strata.orchestrator import Orchestrator
@@ -150,9 +150,8 @@ async def handle_stream(
 
             tier_resp: TierResponse[str] | None = None
             async for sub in _invoke_tier_stream(orch, current_tier, request, memory_context, token):
-                if sub.type == StreamEventType.RESPONSE_TOKEN:
-                    if drop_fine_on_backpressure:
-                        dropped_fine = True
+                if sub.type == StreamEventType.RESPONSE_TOKEN and drop_fine_on_backpressure:
+                    dropped_fine = True
                 yield await emit(sub)
                 if sub.type == StreamEventType.RESPONSE_PARTIAL:
                     tier_resp = TierResponse.model_validate(sub.data["tier_response"])

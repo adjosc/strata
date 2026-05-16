@@ -10,7 +10,6 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
 from strata.api.auth import AUDIT_PATH, AuthContext, get_auth_context, log_audit, require_write
-from strata.config import load_config
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 

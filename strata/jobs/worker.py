@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass, field
 
-from strata.jobs.queue import InMemoryQueue, JobBackend
+from strata.jobs.queue import JobBackend
 from strata.jobs.registry import JobRegistry
 
 

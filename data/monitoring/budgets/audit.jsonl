@@ -9,3 +9,9 @@
 {"timestamp": "2026-05-16T17:18:41.511123+00:00", "event": "hard_limit", "tenant_id": null, "user_id": "block-user", "spent": 0.05, "limit": 0.001}
 {"timestamp": "2026-05-16T17:35:18.130468+00:00", "event": "hard_limit", "tenant_id": null, "user_id": "block-user", "spent": 0.060000000000000005, "limit": 0.001}
 {"timestamp": "2026-05-16T17:36:23.534143+00:00", "event": "hard_limit", "tenant_id": null, "user_id": "block-user", "spent": 0.07, "limit": 0.001}
+{"timestamp": "2026-05-16T17:41:35.525258+00:00", "event": "hard_limit", "tenant_id": null, "user_id": "block-user", "spent": 0.08, "limit": 0.001}
+{"timestamp": "2026-05-16T17:43:53.547638+00:00", "event": "hard_limit", "tenant_id": null, "user_id": "block-user", "spent": 0.09, "limit": 0.001}
+{"timestamp": "2026-05-16T17:46:04.823310+00:00", "event": "hard_limit", "tenant_id": null, "user_id": "block-user", "spent": 0.09999999999999999, "limit": 0.001}
+{"timestamp": "2026-05-16T17:47:58.778422+00:00", "event": "hard_limit", "tenant_id": null, "user_id": "block-user", "spent": 0.10999999999999999, "limit": 0.001}
+{"timestamp": "2026-05-16T17:49:15.453785+00:00", "event": "hard_limit", "tenant_id": null, "user_id": "block-user", "spent": 0.11999999999999998, "limit": 0.001}
+{"timestamp": "2026-05-16T17:50:19.956713+00:00", "event": "hard_limit", "tenant_id": null, "user_id": "block-user", "spent": 0.12999999999999998, "limit": 0.001}

@@ -59,20 +59,19 @@ class WebhookDispatcher:
             last_error = ""
             for attempt in range(self.max_retries):
                 try:
-                    async with aiohttp.ClientSession() as session:
-                        async with session.post(
-                            sub.url,
-                            data=body,
-                            headers={
-                                "Content-Type": "application/json",
-                                "X-Strata-Signature": signature,
-                            },
-                            timeout=aiohttp.ClientTimeout(total=1),
-                        ) as resp:
-                            if resp.status < 300:
-                                delivered = True
-                                break
-                            last_error = f"HTTP {resp.status}"
+                    async with aiohttp.ClientSession() as session, session.post(
+                        sub.url,
+                        data=body,
+                        headers={
+                            "Content-Type": "application/json",
+                            "X-Strata-Signature": signature,
+                        },
+                        timeout=aiohttp.ClientTimeout(total=1),
+                    ) as resp:
+                        if resp.status < 300:
+                            delivered = True
+                            break
+                        last_error = f"HTTP {resp.status}"
                 except Exception as exc:
                     last_error = str(exc)
                 if attempt + 1 < self.max_retries:

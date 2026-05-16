@@ -8,8 +8,8 @@ import time
 
 import pytest
 
-from strata.auth.audit import AuditLogger, AuditEvent
-from strata.auth.authentication import ApiKeyAuthenticator, JwtAuthenticator
+from strata.auth.audit import AuditEvent, AuditLogger
+from strata.auth.authentication import JwtAuthenticator
 from strata.auth.authorization import AuthorizationService
 from strata.auth.identity import Principal, PrincipalType, Role
 from strata.auth.redaction import redact_text

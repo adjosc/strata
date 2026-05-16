@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+import builtins
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import Any, Awaitable, Callable, TypeVar
+from typing import TypeVar
 
 from strata.contracts import Tier
 from strata.streaming.cancellation import CancellationToken
@@ -56,6 +58,6 @@ class TimeoutEnforcer:
 
         try:
             return await asyncio.wait_for(_wrapped(), timeout=self.timeout_for(tier))
-        except asyncio.TimeoutError as exc:
+        except builtins.TimeoutError as exc:
             msg = f"Timeout after {self.timeout_for(tier)}s for {tier.name}"
             raise TimeoutError(msg) from exc

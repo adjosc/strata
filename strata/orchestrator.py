@@ -3,15 +3,11 @@
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
-from typing import Any
-
-import structlog
 
 from strata.contracts import (
     AgentRequest,
     AgentResponse,
     CostRecord,
-    RequestContext,
     Tier,
     TierResponse,
     tier_response,
@@ -20,19 +16,20 @@ from strata.memory.hierarchy import MemoryContext, MemoryStack
 from strata.monitoring.cost_slo.budgets import BudgetTracker
 from strata.monitoring.cost_slo.slo import SLOTracker
 from strata.monitoring.trace_store import TraceStore
-from strata.observability import get_logger, metrics, span, tier_var, trace_id_var
-from strata.reflection import ReflectionEngine, schedule_reflection
+from strata.observability import get_logger, tier_var
+from strata.orchestrator_stream import collect_response
+from strata.orchestrator_stream import handle_stream as _handle_stream_impl
+from strata.reflection import ReflectionEngine
+from strata.resilience.coordinator import ResilienceCoordinator
 from strata.safety.engine import SafetyEngine
+from strata.streaming.cancellation import CancellationToken
+from strata.streaming.events import StreamEvent
 from strata.tiers.tier_0_ingress import Ingress
 from strata.tiers.tier_1_triage import TriageRouter
 from strata.tiers.tier_a_playbook import PlaybookExecutor
 from strata.tiers.tier_b_small import TierBPlanner
 from strata.tiers.tier_c_full import TierCPlanner
 from strata.tiers.tier_d_reasoning import TierDPlanner
-from strata.orchestrator_stream import collect_response, handle_stream as _handle_stream_impl
-from strata.resilience.coordinator import ResilienceCoordinator
-from strata.streaming.cancellation import CancellationToken
-from strata.streaming.events import StreamEvent
 
 logger = get_logger(__name__)
 
