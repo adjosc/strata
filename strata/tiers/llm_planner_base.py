@@ -6,8 +6,12 @@ import re
 import time
 import uuid
 from abc import ABC, abstractmethod
+from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import Any, Protocol, runtime_checkable
+
+from strata.streaming.cancellation import CancellationToken
+from strata.streaming.events import StreamEvent, StreamEventType
 
 from strata.contracts import (
     AgentRequest,
@@ -79,6 +83,31 @@ class LLMPlannerBase(ABC):
     def filter_tools(self, tools: list[Tool]) -> list[Tool]:
         """Return tools available to this planner (override in Tier B)."""
         return [tool for tool in tools if self.tier in tool.meta.permitted_tiers]
+
+    async def plan_stream(
+        self,
+        request: AgentRequest,
+        memory_context: MemoryContext,
+        *,
+        cancel: CancellationToken | None = None,
+    ) -> AsyncIterator[StreamEvent]:
+        """Stream plan execution events; ends with RESPONSE_PARTIAL."""
+        result = await self.plan(request, memory_context)
+        text = str(result.result)
+        chunk_size = max(1, len(text) // 5) if text else 1
+        for i in range(0, len(text), chunk_size):
+            if cancel is not None:
+                cancel.check()
+            yield StreamEvent(
+                type=StreamEventType.RESPONSE_TOKEN,
+                trace_id=request.trace_id,
+                data={"token": text[i : i + chunk_size]},
+            )
+        yield StreamEvent(
+            type=StreamEventType.RESPONSE_PARTIAL,
+            trace_id=request.trace_id,
+            data={"tier_response": result.model_dump()},
+        )
 
     async def plan(
         self,

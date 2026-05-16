@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
 from typing import Any
 
 import structlog
@@ -16,6 +17,9 @@ from strata.contracts import (
     tier_response,
 )
 from strata.memory.hierarchy import MemoryContext, MemoryStack
+from strata.monitoring.cost_slo.budgets import BudgetTracker
+from strata.monitoring.cost_slo.slo import SLOTracker
+from strata.monitoring.trace_store import TraceStore
 from strata.observability import get_logger, metrics, span, tier_var, trace_id_var
 from strata.reflection import ReflectionEngine, schedule_reflection
 from strata.safety.engine import SafetyEngine
@@ -25,6 +29,10 @@ from strata.tiers.tier_a_playbook import PlaybookExecutor
 from strata.tiers.tier_b_small import TierBPlanner
 from strata.tiers.tier_c_full import TierCPlanner
 from strata.tiers.tier_d_reasoning import TierDPlanner
+from strata.orchestrator_stream import collect_response, handle_stream as _handle_stream_impl
+from strata.resilience.coordinator import ResilienceCoordinator
+from strata.streaming.cancellation import CancellationToken
+from strata.streaming.events import StreamEvent
 
 logger = get_logger(__name__)
 
@@ -66,6 +74,11 @@ class Orchestrator:
         *,
         reflection: ReflectionEngine | None = None,
         max_escalations: int = 3,
+        budget_tracker: BudgetTracker | None = None,
+        trace_store: TraceStore | None = None,
+        slo_tracker: SLOTracker | None = None,
+        resilience: ResilienceCoordinator | None = None,
+        drop_fine_events: bool = True,
     ) -> None:
         self._ingress = ingress
         self._triage = triage
@@ -77,145 +90,54 @@ class Orchestrator:
         self._safety_engine = safety_engine
         self._reflection = reflection or ReflectionEngine()
         self._max_escalations = max_escalations
+        self._budget_tracker = budget_tracker
+        self._trace_store = trace_store
+        self._slo_tracker = slo_tracker
+        self._resilience = resilience or ResilienceCoordinator.default()
+        self._drop_fine_events = drop_fine_events
 
-    async def handle(self, request: AgentRequest) -> AgentResponse:
+    async def handle_stream(
+        self,
+        request: AgentRequest,
+        *,
+        cancel: CancellationToken | None = None,
+    ) -> AsyncIterator[StreamEvent]:
+        """Yield stream events; use handle() for the final AgentResponse only."""
+        async for event in _handle_stream_impl(
+            self,
+            request,
+            cancel=cancel,
+            drop_fine_on_backpressure=self._drop_fine_events,
+        ):
+            yield event
+
+    async def handle(
+        self,
+        request: AgentRequest,
+        *,
+        cancel: CancellationToken | None = None,
+    ) -> AgentResponse:
         """Process a single agent request through the STRATA cascade."""
-        trace_token = trace_id_var.set(request.trace_id)
-        structlog.contextvars.clear_contextvars()
-        structlog.contextvars.bind_contextvars(
-            trace_id=request.trace_id,
-            tenant_id=request.tenant_id,
-        )
-        bound_logger = logger.bind(trace_id=request.trace_id, tenant_id=request.tenant_id)
-        predicted_tier: Tier | None = None
+        return await collect_response(self.handle_stream(request, cancel=cancel))
 
-        async with span("orchestrator.handle", trace_id=request.trace_id):
-            try:
-                ingress_result = await self._ingress.process(request)
-                if ingress_result.status == "rejected":
-                    return self._error_response(
-                        request,
-                        ingress_result.rejection_reason or "rejected at ingress",
-                        ingress_result.cost_incurred,
-                    )
-                if ingress_result.status == "cache_hit" and ingress_result.cached_response:
-                    metrics.record_cache(hit=True)
-                    bound_logger.info("ingress_cache_hit")
-                    return ingress_result.cached_response
-                metrics.record_cache(hit=False)
-
-                routing = await self._triage.route(request, self._memory)
-                predicted_tier = routing.target_tier
-                request.metadata["intent"] = routing.intent
-                bound_logger.info(
-                    "triage_complete",
-                    target_tier=routing.target_tier.name,
-                    intent=routing.intent,
-                )
-
-                history: list[TierResponse[Any]] = []
-                total_cost = ingress_result.cost_incurred
-                current_tier = routing.target_tier
-                escalations = 0
-
-                while True:
-                    scope = list(MEMORY_SCOPE_BY_TIER.get(current_tier, ["l0", "l1", "l2"]))
-                    if routing.novelty >= 0.7 and "l3" not in scope:
-                        scope.append("l3")
-                    memory_context = await self._memory.gather_context(request, scope)
-                    tier_resp = await self._invoke_tier(current_tier, request, memory_context)
-                    history.append(tier_resp)
-                    total_cost += tier_resp.cost_incurred
-
-                    threshold = TIER_CONFIDENCE_THRESHOLDS.get(current_tier, 0.5)
-                    should_escalate = tier_resp.escalate or tier_resp.confidence < threshold
-
-                    if not should_escalate:
-                        break
-
-                    if escalations >= self._max_escalations:
-                        tier_resp.escalate = True
-                        tier_resp.escalation_reason = (
-                            tier_resp.escalation_reason or "Escalation budget exhausted"
-                        )
-                        bound_logger.warning("escalation_budget_exhausted")
-                        break
-
-                    next_tier = self._next_tier(current_tier)
-                    if next_tier is None:
-                        break
-
-                    metrics.inc_escalation(current_tier.name, next_tier.name)
-                    bound_logger.info(
-                        "tier_escalation",
-                        from_tier=current_tier.name,
-                        to_tier=next_tier.name,
-                        reason=tier_resp.escalation_reason,
-                    )
-                    current_tier = next_tier
-                    escalations += 1
-
-                terminal = history[-1]
-                content = str(terminal.result)
-
-                async with span("safety.check", phase="final_response"):
-                    safety = await self._safety_engine.evaluate_response(
-                        content,
-                        RequestContext.from_request(request),
-                    )
-                if not safety.allowed:
-                    for flag in safety.flags:
-                        metrics.inc_safety_veto(flag.rule_name)
-                    bound_logger.warning("final_response_veto", reasons=safety.veto_reasons)
-                    if escalations < self._max_escalations and current_tier != Tier.REASONING:
-                        next_tier = self._next_tier(current_tier)
-                        if next_tier is not None:
-                            scope = MEMORY_SCOPE_BY_TIER.get(next_tier, ["l0", "l1", "l2"])
-                            memory_context = await self._memory.gather_context(request, scope)
-                            retry = await self._invoke_tier(next_tier, request, memory_context)
-                            history.append(retry)
-                            total_cost += retry.cost_incurred
-                            terminal = retry
-                            content = str(terminal.result)
-
-                await self._memory.write(
-                    request,
-                    content,
-                    {
-                        "confidence": terminal.confidence,
-                        "success": terminal.confidence >= 0.7 and not terminal.escalate,
-                        "tier": terminal.tier_used.name,
-                    },
-                )
-
-                terminal.cost_incurred = total_cost
-                response = AgentResponse(
-                    content=content,
-                    trace=terminal,
-                    history=history,
-                )
-                self._ingress.cache.set(request, response)
-
-                outcome = "success" if terminal.confidence >= 0.7 else "partial"
-                if terminal.escalate:
-                    outcome = "failure"
-                metrics.inc_request(
-                    terminal.tier_used.name,
-                    routing.intent,
-                    outcome,
-                )
-
-                bound_logger.info("request_complete", tier=terminal.tier_used.name)
-                schedule_reflection(
-                    self._reflection,
-                    request,
-                    response,
-                    history,
-                    predicted_tier=predicted_tier,
-                )
-                return response
-            finally:
-                trace_id_var.reset(trace_token)
+    async def _invoke_tier_resilient(
+        self,
+        tier: Tier,
+        request: AgentRequest,
+        memory_context: MemoryContext,
+        cancel: CancellationToken | None = None,
+    ) -> TierResponse[str]:
+        if self._resilience is not None and tier in (
+            Tier.SMALL_LLM,
+            Tier.FULL_LLM,
+            Tier.REASONING,
+        ):
+            return await self._resilience.execute_tier(
+                tier,
+                lambda: self._invoke_tier(tier, request, memory_context),
+                cancel=cancel,
+            )
+        return await self._invoke_tier(tier, request, memory_context)
 
     async def _invoke_tier(
         self,
@@ -257,6 +179,61 @@ class Orchestrator:
         if index + 1 >= len(ESCALATION_ORDER):
             return None
         return ESCALATION_ORDER[index + 1]
+
+    def _record_monitoring(
+        self,
+        request: AgentRequest,
+        response: AgentResponse,
+        intent: str,
+        outcome: str,
+    ) -> None:
+        terminal = response.trace
+        cost = float(terminal.cost_incurred.dollars)
+        latency = float(terminal.cost_incurred.latency_ms)
+        if self._budget_tracker is not None:
+            self._budget_tracker.record_spend(
+                tenant_id=request.tenant_id,
+                user_id=request.user_id,
+                amount=cost,
+                tier=terminal.tier_used.name,
+            )
+        if self._trace_store is not None:
+            self._trace_store.append(
+                {
+                    "trace_id": request.trace_id,
+                    "input": request.content,
+                    "response": response.content,
+                    "intent": intent,
+                    "tier_used": terminal.tier_used.name,
+                    "predicted_tier": terminal.tier_used.name,
+                    "cost_dollars": cost,
+                    "latency_ms": latency,
+                    "confidence": terminal.confidence,
+                    "outcome": outcome,
+                    "tenant_id": request.tenant_id,
+                    "user_id": request.user_id,
+                    "tools_called": terminal.cost_incurred.tools_called,
+                },
+            )
+        if self._slo_tracker is not None:
+            self._slo_tracker.record_sample(
+                {
+                    "latency_ms": latency,
+                    "cost_dollars": cost,
+                    "error": outcome == "failure",
+                },
+            )
+
+    @staticmethod
+    def _budget_response(request: AgentRequest, message: str) -> AgentResponse:
+        trace = tier_response(
+            result=message,
+            confidence=0.0,
+            cost_incurred=CostRecord(),
+            tier_used=Tier.INGRESS,
+            trace_id=request.trace_id,
+        )
+        return AgentResponse(content=message, trace=trace, history=[trace])
 
     @staticmethod
     def _error_response(

@@ -1,0 +1,5 @@
+{
+  "tenants": [
+    { "id": "default", "name": "Default", "plan": "standard", "status": "active" }
+  ]
+}

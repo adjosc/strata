@@ -1,0 +1,44 @@
+{
+  "user:test-user": {
+    "key": "user:test-user",
+    "spent": 0.0,
+    "window_start": "2026-05-16T17:03:21.384234+00:00",
+    "audit_log": []
+  },
+  "tier:SMALL_LLM": {
+    "key": "tier:SMALL_LLM",
+    "spent": 0.0,
+    "window_start": "2026-05-16T17:03:21.386237+00:00",
+    "audit_log": []
+  },
+  "tier:PLAYBOOK": {
+    "key": "tier:PLAYBOOK",
+    "spent": 0.0,
+    "window_start": "2026-05-16T17:03:21.478834+00:00",
+    "audit_log": []
+  },
+  "tier:REASONING": {
+    "key": "tier:REASONING",
+    "spent": 0.0,
+    "window_start": "2026-05-16T17:03:21.494876+00:00",
+    "audit_log": []
+  },
+  "tier:FULL_LLM": {
+    "key": "tier:FULL_LLM",
+    "spent": 0.0,
+    "window_start": "2026-05-16T17:03:21.502974+00:00",
+    "audit_log": []
+  },
+  "user:u1": {
+    "key": "user:u1",
+    "spent": 1.24,
+    "window_start": "2026-05-16T17:03:22.183575+00:00",
+    "audit_log": []
+  },
+  "user:block-user": {
+    "key": "user:block-user",
+    "spent": 0.07,
+    "window_start": "2026-05-16T17:03:22.249595+00:00",
+    "audit_log": []
+  }
+}

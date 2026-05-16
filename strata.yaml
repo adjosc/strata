@@ -3,7 +3,29 @@ safety:
   fail_closed: true
 
 triage:
-  intent_classifier: heuristic
+  classifier_backend: heuristic
+  model_dir: models/triage
+  embed_model: sentence-transformers/all-MiniLM-L6-v2
+
+distillation:
+  enabled: false
+  trace_dir: data/traces
+  min_corpus_size: 1000
+  quality_threshold: 0.85
+  canary_fraction: 0.05
+  auto_rollback: true
+
+active_learning:
+  enabled: false
+  sampling:
+    uncertainty_weight: 0.6
+    diversity_weight: 0.3
+    coverage_weight: 0.1
+  queue_size_limit: 500
+  synthetic:
+    enabled: true
+    max_per_intent: 200
+    generation_model: claude-sonnet-4-6
 
 memory:
   l0_tokens: 8000
@@ -34,3 +56,70 @@ observability:
   metrics_host: 127.0.0.1
   metrics_port: 9090
   log_tier_transitions: true
+
+monitoring:
+  drift:
+    enabled: true
+    detectors:
+      input:
+        enabled: true
+        interval_minutes: 15
+        baseline_window: 7d
+        psi_threshold: 0.2
+      output:
+        enabled: true
+        interval_minutes: 15
+      embedding:
+        enabled: true
+        interval_minutes: 60
+        baseline_window: 30d
+      router:
+        enabled: true
+        interval_minutes: 15
+  quality:
+    enabled: true
+    continuous_eval:
+      enabled: true
+      schedule: "0 */6 * * *"
+      dataset: eval-data/golden/
+    thresholds:
+      accuracy_drop_pp: 2
+      feedback_drop_pp: 5
+      safety_veto_spike: 1.5
+      ece_increase: 0.03
+    alerts:
+      critical:
+        channels: [pagerduty, slack]
+      high:
+        channels: [slack, email]
+  shadow:
+    enabled: false
+    sampler:
+      strategy: random_fraction
+      fraction: 0.10
+    comparison:
+      similarity_threshold: 0.85
+      flag_divergent: true
+  cost_slo:
+    budgets:
+      enabled: true
+      defaults:
+        daily_per_user: 1.00
+        monthly_per_tenant: 1000.00
+      soft_limit_pct: 80
+      hard_limit_pct: 100
+    slos:
+      - name: p95_latency
+        metric: latency_ms_p95
+        target: 3000
+        objective: 0.99
+        window: 30d
+      - name: availability
+        metric: error_rate
+        target: 0.001
+        objective: 0.999
+        window: 30d
+    anomalies:
+      method: ewma
+      sensitivity: 3.0
+      min_data_points: 100

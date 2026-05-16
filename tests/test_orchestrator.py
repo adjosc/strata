@@ -163,7 +163,7 @@ async def test_cost_ledger_aggregates_across_tiers() -> None:
 async def test_trace_id_in_logs() -> None:
     orchestrator = _build_orchestrator()
     request = AgentRequest(content="Hello!", trace_id="trace-log-123")
-    with patch("strata.orchestrator.logger") as mock_logger:
+    with patch("strata.orchestrator_stream.logger") as mock_logger:
         mock_logger.bind.return_value = mock_logger
         await orchestrator.handle(request)
         assert mock_logger.bind.call_args.kwargs["trace_id"] == "trace-log-123"

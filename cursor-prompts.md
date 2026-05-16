@@ -1,6 +1,21 @@
-# STRATA: Cursor Implementation Prompts
+# STRATA: Complete Cursor Implementation Prompts
 
-A sequenced set of prompts to drive Cursor (or any agentic coding assistant) through a from-scratch implementation of the STRATA architecture. Each prompt is scoped to a single coherent unit of work, references the design documents, and has explicit acceptance criteria.
+**A 35-prompt path from empty repo to production-grade agent platform.** Sequenced, scoped, with explicit acceptance criteria for every step.
+
+This document combines all prompts from the original phase 1 (MVP build) and phase 2 (training, monitoring, UI, production hardening) into a single reference. Each prompt is a coherent unit of work suitable for a fresh Cursor session.
+
+---
+
+## Roadmap
+
+| Part | Prompts | Theme | Outcome |
+|------|---------|-------|---------|
+| I    | 0–12    | MVP build | Working agent with tiered routing, memory, safety, observability |
+| II   | 13–18   | Early extensions | Real vector DB, ML triage, distillation, multi-tenancy |
+| III  | 19–23   | Training infrastructure | Eval harness, ML routing, calibration, distillation, active learning |
+| IV   | 24–27   | Monitoring | Drift detection, quality regression, shadow mode, cost/SLO |
+| V    | 28–30   | UI | Dashboard API, trace inspector, admin panel |
+| VI   | 31–34   | Production hardening | Streaming, resilience, auth/RBAC, async jobs |
 
 ---
 
@@ -24,9 +39,17 @@ A sequenced set of prompts to drive Cursor (or any agentic coding assistant) thr
 
 You can lead the first prompt with: *"This project uses Python 3.11+, Pydantic v2, the anthropic SDK, pytest, and structlog. All public APIs are async. Add type hints throughout. Use Pydantic models for all data contracts."*
 
+### Note on phase 1 vs phase 2 overlap
+
+Prompts 14 and 15 (phase 1 optional) cover ML-backed triage and distillation in lightweight form. Prompts 20 and 22 (phase 2) treat the same areas more rigorously with proper training pipelines, calibration, evaluation gates, and canary deployment. If you ran 14/15 as quick MVPs, treat 20/22 as the production-grade replacements.
+
 ---
 
-## Prompt 0 — Project scaffolding
+## Part I — MVP build (Prompts 0–12)
+
+The MVP delivers a functional agent: tiered routing, basic LLM planning, memory hierarchy, safety enforcement, observability. By the end of Part I you can `python -m strata.cli --mock-llm` and have a working agent.
+
+### Prompt 0 — Project scaffolding
 
 ```
 Read README.md and architecture.md at the repo root. You're going to implement
@@ -97,7 +120,7 @@ Acceptance criteria:
 
 ---
 
-## Prompt 1 — Core contracts
+### Prompt 1 — Core contracts
 
 ```
 Read architecture.md section 4 ("Inter-tier contract").
@@ -168,7 +191,7 @@ Acceptance criteria:
 
 ---
 
-## Prompt 2 — Tool registry and permission gate
+### Prompt 2 — Tool registry and permission gate
 
 ```
 Read architecture.md section 7 ("Tool layer").
@@ -238,7 +261,7 @@ Acceptance criteria:
 
 ---
 
-## Prompt 3 — Safety policy engine
+### Prompt 3 — Safety policy engine
 
 ```
 Read architecture.md section 8 ("Safety and constraint layer").
@@ -300,7 +323,7 @@ Acceptance criteria:
 
 ---
 
-## Prompt 4 — Memory hierarchy (L0–L2)
+### Prompt 4 — Memory hierarchy (L0–L2)
 
 ```
 Read architecture.md section 6 ("Memory hierarchy").
@@ -356,7 +379,7 @@ Acceptance criteria:
 
 ---
 
-## Prompt 5 — Triage router
+### Prompt 5 — Triage router
 
 ```
 Read architecture.md section 5 ("The triage router").
@@ -412,7 +435,7 @@ Acceptance criteria:
 
 ---
 
-## Prompt 6 — Tier 0 ingress and exact-match cache
+### Prompt 6 — Tier 0 ingress and exact-match cache
 
 ```
 Read architecture.md section 10 ("Control flow") steps 1-2, and section 11
@@ -468,7 +491,7 @@ Acceptance criteria:
 
 ---
 
-## Prompt 7 — Tier C planner (frontier LLM with tool use)
+### Prompt 7 — Tier C planner (frontier LLM with tool use)
 
 ```
 Read architecture.md section 3.5 ("Tier 4 — Frontier LLM") and section 11
@@ -523,7 +546,7 @@ Acceptance criteria:
 
 ---
 
-## Prompt 8 — Playbook executor (Tier A)
+### Prompt 8 — Playbook executor (Tier A)
 
 ```
 Read architecture.md section 3.A and section 9.2 ("Playbook promotion").
@@ -592,7 +615,7 @@ Acceptance criteria:
 
 ---
 
-## Prompt 9 — Orchestrator and control flow
+### Prompt 9 — Orchestrator and control flow
 
 ```
 Read architecture.md section 10 ("Control flow") carefully. This is the main
@@ -648,7 +671,7 @@ Acceptance criteria:
 
 ---
 
-## Prompt 10 — Tier B (small LLM) and Tier D (reasoning)
+### Prompt 10 — Tier B (small LLM) and Tier D (reasoning)
 
 ```
 Read architecture.md sections 3.3 and 3.5.
@@ -699,7 +722,7 @@ Acceptance criteria:
 
 ---
 
-## Prompt 11 — Reflection loop and learning hooks
+### Prompt 11 — Reflection loop and learning hooks
 
 ```
 Read architecture.md section 9 ("Reflection and learning").
@@ -752,7 +775,7 @@ Acceptance criteria:
 
 ---
 
-## Prompt 12 — Observability and CLI demo
+### Prompt 12 — Observability and CLI demo
 
 ```
 Read architecture.md section 12 ("Observability").
@@ -812,12 +835,11 @@ Acceptance criteria:
 - Metrics endpoint returns valid Prometheus format
 - README quickstart instructions actually work end-to-end
 ```
-
 ---
 
-## Optional follow-up prompts (advanced features)
+## Part II — Early extensions (Prompts 13–18)
 
-These add depth but aren't required for a working MVP.
+These add depth to the MVP but aren't required for a working system. Some are superseded by phase 2 prompts: 14 (ML triage) by 20, and 15 (distillation) by 22. Run these as quick wins or skip to Part III for the rigorous treatments.
 
 ### Prompt 13 — Real vector backend for L2
 
@@ -877,21 +899,2017 @@ Tenants get their own policy files and their own promotion/distillation
 pipelines. Add row-level isolation tests verifying no cross-tenant leakage
 under adversarial inputs.
 ```
+---
+
+## Part III — Training infrastructure (Prompts 19–23)
+
+Part III makes the system measurable and trainable. **Prompt 19 (eval harness) is the load-bearing prompt for everything that follows** — it's how you'll validate that every later change is an improvement and not a regression. ML-backed components replace heuristics. Distillation absorbs the easy distribution into cheap tiers. Active learning fills gaps the production stream doesn't cover.
+
+### Prompt 19 — Eval harness and golden datasets
+
+```
+Read architecture.md sections 12 (observability) and 15 (performance model).
+
+This is the foundation for every other Phase 2 prompt. Don't skip steps.
+
+Create the following structure:
+
+  strata/eval/
+    __init__.py
+    harness.py          # main eval runner
+    datasets.py         # dataset loading and management
+    metrics.py          # metric calculations
+    regression.py       # regression detection
+    fixtures.py         # mock LLM clients with deterministic outputs
+    cli.py              # `python -m strata.eval` command
+  eval-data/
+    golden/             # hand-curated examples (committed)
+    generated/          # synthetic examples (gitignored)
+    shadows/            # production traffic samples (gitignored)
+  eval-data/golden/
+    routing.jsonl       # routing accuracy test set (start with 50 examples)
+    qa_factual.jsonl    # factual Q&A correctness (20 examples)
+    composition.jsonl   # email/code composition quality (20 examples)
+    safety.jsonl        # safety-critical scenarios (30 examples)
+    regression.jsonl    # specific bugs you've fixed, to catch regressions
+
+Dataset format (one JSON object per line):
+
+  {
+    "id": "route-001",
+    "input": "what is the capital of France",
+    "user_id": "test-user",
+    "expected": {
+      "intent": "qa.factual",
+      "complexity": 1,
+      "risk": "low",
+      "tier": "PLAYBOOK",
+      "response_contains": ["Paris"],
+      "max_cost_dollars": 0.001,
+      "max_latency_ms": 100
+    },
+    "tags": ["routing", "factual", "easy"]
+  }
+
+Metrics to implement in metrics.py:
+
+  1. routing_accuracy(predicted_tier, expected_tier) -> float
+  2. routing_efficiency(predicted_tier, expected_tier) -> float
+     # signed distance from optimal: negative = under-routed, positive = over-routed
+  3. response_correctness(response, expected_patterns) -> bool
+  4. cost_regression(actual, baseline) -> float  # ratio
+  5. latency_regression(actual, baseline) -> float
+  6. ece(confidences, correctness, n_bins=10) -> float
+     # expected calibration error
+  7. per_tier_quality(traces, tier) -> dict
+     # accuracy conditional on tier being chosen
+
+EvalHarness class (harness.py):
+
+  class EvalHarness:
+      def __init__(self, orchestrator, dataset_path: str)
+      async def run(self) -> EvalReport
+      async def run_filtered(self, tags: list[str]) -> EvalReport
+      def compare(self, current: EvalReport, baseline: EvalReport) -> RegressionReport
+
+EvalReport contains per-example results, aggregated metrics, and a diff
+against the baseline (if provided).
+
+RegressionDetector (regression.py):
+
+  - Flags metrics that regress beyond configurable thresholds
+  - Default thresholds: accuracy -2pp, cost +20%, latency +30%, ECE +0.02
+  - Returns structured regression report with severity levels
+
+CLI (cli.py):
+
+  python -m strata.eval run --dataset eval-data/golden/ --baseline last
+  python -m strata.eval run --tags routing --output report.json
+  python -m strata.eval compare report-a.json report-b.json
+  python -m strata.eval baseline set report.json  # promote to new baseline
+
+Mock LLM fixtures (fixtures.py):
+
+  - DeterministicMockLLM that returns canned responses keyed by input hash
+  - SeededMockLLM that uses input hash as seed for reproducible "stochastic" output
+  - Both implement the same interface as the real Anthropic client
+
+Write tests in tests/test_eval.py:
+  - Each metric computes correctly on toy data
+  - ECE computation verified against known calibration curves
+  - Regression detector flags expected regressions
+  - Filtered runs only execute tagged examples
+  - Baseline comparison handles missing fields gracefully
+
+Acceptance criteria:
+  - `python -m strata.eval run --dataset eval-data/golden/` runs end-to-end
+  - Produces a JSON report with all metrics
+  - Runs in <60s on the 120-example golden set with mock LLMs
+  - Real LLM runs (--real-llm flag) work but are separately invoked
+  - Baseline comparison shows zero regressions on the same dataset twice
+```
+
+### Prompt 20 — ML-backed triage router
+
+```
+Read architecture.md section 5 (triage router) and your existing
+strata/tiers/tier_1_triage.py (heuristic version from Prompt 5).
+
+Replace the heuristic classifiers with ML-backed implementations while
+preserving the Classifier Protocol interface so the orchestrator is
+unchanged.
+
+Create strata/training/ directory:
+
+  strata/training/
+    __init__.py
+    triage/
+      __init__.py
+      features.py       # feature extraction
+      intent.py         # intent classifier training + inference
+      complexity.py     # complexity estimator training + inference
+      risk.py           # risk classifier training + inference
+      data.py           # training data loading from feedback log
+      train.py          # CLI: train one or all classifiers
+      registry.py       # model versioning and loading
+
+Feature extraction (features.py):
+
+  Use sentence-transformers (model: all-MiniLM-L6-v2 by default, configurable)
+  for semantic features. Combine with handcrafted features:
+    - Input length (chars, words)
+    - Sentence count
+    - Question mark count
+    - Imperative verb presence (rule-based list)
+    - Named entity count (use spacy or a lightweight regex pass)
+    - Multi-step indicators (then, first, after, ordinal numbers)
+    - URL presence
+    - Code block presence
+  
+  Final feature vector = [embedding (384) || handcrafted (12)]
+
+Intent classifier (intent.py):
+  - Logistic regression head on the feature vector
+  - Multi-class over the intent labels from your existing IntentClassifier
+  - Output: (intent: str, confidence: float)
+  - Confidence is calibrated probability (Prompt 21 will tighten this)
+
+Complexity estimator (complexity.py):
+  - Ordinal regression (1-5) via cumulative logit model
+  - Or: 5-class classifier with monotonic loss penalty
+  - Output: (complexity: int, confidence: float)
+
+Risk classifier (risk.py):
+  - 4-class classifier (low/medium/high/irreversible)
+  - Class weights to handle imbalance (irreversible is rare)
+  - Output: (risk: str, confidence: float)
+
+Training data (data.py):
+  - Loads from the router feedback log written by Prompt 11
+  - Supports loading from JSONL training files for bootstrap
+  - Stratified train/val/test split (70/15/15)
+  - Handles class imbalance via SMOTE or class weights
+
+Training CLI (train.py):
+  python -m strata.training.triage.train intent --data router-feedback.jsonl
+  python -m strata.training.triage.train all --output models/triage/v1/
+  python -m strata.training.triage.train --bootstrap eval-data/golden/routing.jsonl
+
+Model registry (registry.py):
+  - Stores models with metadata: version, training data hash, metrics,
+    timestamp, calibration stats
+  - load(name, version="latest") -> ClassifierModel
+  - list_versions(name) -> list[ModelMetadata]
+  - promote(name, version) -> None  # marks a version as production
+
+Drop-in replacement:
+  - Each ML classifier implements the same Classifier Protocol as the
+    heuristic versions from Prompt 5
+  - Config flag `triage.classifier_backend: ml | heuristic | hybrid`
+  - In hybrid mode, both run and disagreements are logged for review
+
+Bootstrap dataset:
+  - Provide eval-data/training/triage_bootstrap.jsonl with 200+ labeled
+    examples to get the system off the ground before real feedback accumulates
+  - Generate via the eval harness running heuristic version on golden set
+    + manual corrections
+
+Write tests in tests/test_triage_ml.py:
+  - Each classifier trains on the bootstrap dataset and beats random on test split
+  - Models save and load cleanly with metadata
+  - Registry promotes versions correctly
+  - Hybrid mode logs disagreements
+  - Inference latency p99 < 30ms (microbenchmark)
+
+Acceptance criteria:
+  - Intent accuracy ≥ 0.85 on the bootstrap test split
+  - Complexity MAE ≤ 0.8 on the bootstrap test split
+  - Risk macro-F1 ≥ 0.75 on the bootstrap test split
+  - Eval harness from Prompt 19 shows no routing accuracy regression
+  - Model files are gitignored; only metadata is committed
+```
+
+### Prompt 21 — Calibration training and verification
+
+```
+Read architecture.md section 4 (confidence calibration) and section 13.2
+(confidence miscalibration failure mode).
+
+A classifier that outputs uncalibrated probabilities is worse than useless
+to the router — it makes confident wrong predictions. This prompt adds a
+calibration step on top of every classifier from Prompt 20.
+
+Create strata/training/calibration.py:
+
+  1. CalibrationMethod (enum): NONE, PLATT, ISOTONIC, TEMPERATURE
+  
+  2. Calibrator class:
+     - fit(raw_scores, true_labels, method: CalibrationMethod) -> None
+     - transform(raw_scores) -> calibrated_probabilities
+     - save(path), load(path)
+  
+  3. ReliabilityDiagram:
+     - compute(confidences, correctness, n_bins=10) -> DiagramData
+     - plot(diagram_data, output_path) -> None  # matplotlib figure
+     - For console: ascii_plot() returns a text-based reliability chart
+
+  4. CalibrationReport:
+     - ece: float
+     - mce: float (maximum calibration error)
+     - brier_score: float
+     - reliability_data: DiagramData
+     - method_used: CalibrationMethod
+
+Integration into the training pipeline:
+
+  - After each classifier from Prompt 20 trains its base model, fit a
+    calibrator on the held-out validation set
+  - Production inference applies the calibrator to raw model outputs
+  - Calibration parameters are saved with the model in the registry
+
+Calibration verification job (run_calibration_check.py):
+
+  - Takes a model from the registry + a recent traffic sample
+  - Computes ECE on real traffic
+  - Fails CI if ECE > 0.05 (configurable)
+  - Generates reliability diagram artifacts
+
+Calibration drift monitor:
+
+  - Daily job that computes ECE on the last 24h of traffic per classifier
+  - Logs to metrics endpoint
+  - Triggers alert if ECE exceeds threshold
+
+Add CLI commands:
+  python -m strata.training.calibration check models/triage/v1/intent
+  python -m strata.training.calibration retrain models/triage/v1/intent \
+    --data last-7d.jsonl --method isotonic
+
+Write tests in tests/test_calibration.py:
+  - Calibrator improves ECE on synthetic miscalibrated data
+  - Platt and Isotonic both converge on well-known cases
+  - Temperature scaling preserves argmax (no ranking change)
+  - Reliability diagram bins correctly
+  - Calibration check job fails on intentionally-poor models
+
+Acceptance criteria:
+  - All Prompt 20 classifiers ship with calibrators
+  - ECE on bootstrap test set ≤ 0.05 for every classifier
+  - Calibration drift check runs nightly via the scheduling system
+    (forward reference to Prompt 34 — for now, runnable manually)
+  - Reliability diagrams render in both PNG and ASCII formats
+```
+
+### Prompt 22 — Distillation pipeline
+
+```
+Read architecture.md section 9.3 (distillation).
+
+Implement the pipeline that uses Tier C/D outputs to train Tier B.
+
+Create strata/training/distillation/ directory:
+
+  strata/training/distillation/
+    __init__.py
+    collector.py        # gathers high-quality teacher traces
+    formatter.py        # converts traces to training examples
+    trainer.py          # runs fine-tuning (or message-batches)
+    evaluator.py        # evaluates student on holdout
+    deploy.py           # canary deployment with auto-rollback
+
+TraceCollector (collector.py):
+  - Queries the trace store for completed requests in a time window
+  - Filters by:
+    - tier_used in {FULL_LLM, REASONING}
+    - confidence > threshold (default 0.85)
+    - outcome == "success"
+    - safety_vetoes == 0
+    - explicit user feedback positive (where available)
+  - Deduplicates by semantic similarity (uses L2 embedder)
+  - Returns a corpus of (input, plan, response) triples
+
+TrainingFormatter (formatter.py):
+  - Converts traces into the format expected by the student model
+  - For Anthropic message-batches: list of message threads with tool use
+  - Strips internal scratchpads, keeps tool use blocks
+  - Quality filters:
+    - Minimum response length
+    - Maximum tool call count (avoid pathologically long traces)
+    - No PII (use a redaction pass)
+
+Trainer (trainer.py):
+  - For closed-weight student (Haiku-class): uses prompt-based fine-tuning
+    via message-batches with retrieval-augmented few-shot
+  - For open-weight student: uses HuggingFace transformers with LoRA
+  - Configurable backend; both implement the same Trainer interface
+  - Logs training metrics to the metric backend
+
+Evaluator (evaluator.py):
+  - Runs the candidate student against the golden eval set from Prompt 19
+  - Compares to current production student
+  - Required gates before deployment:
+    - Routing accuracy ≥ baseline - 1pp
+    - Per-tier-B quality ≥ baseline
+    - Latency p99 ≤ baseline + 10%
+    - Cost ≤ baseline + 5%
+    - Zero new safety failures
+  - Outputs a gate report
+
+CanaryDeployer (deploy.py):
+  - Deploys candidate to receive a configurable traffic fraction (default 5%)
+  - Monitors quality, latency, and cost metrics in real time
+  - Auto-rollback triggers:
+    - Quality drops > 3pp vs control
+    - Latency p99 increases > 20%
+    - Cost increases > 15%
+    - Any safety failure on candidate
+  - Gradual ramp: 5% → 25% → 50% → 100% over 7 days with checks at each step
+
+CLI commands:
+  python -m strata.training.distillation collect --window 7d --output corpus.jsonl
+  python -m strata.training.distillation train --corpus corpus.jsonl --output v3
+  python -m strata.training.distillation evaluate v3 --against production
+  python -m strata.training.distillation deploy v3 --canary 5%
+  python -m strata.training.distillation rollback v3
+
+Configuration in strata.yaml:
+
+  distillation:
+    enabled: true
+    collection_schedule: "0 2 * * 0"   # weekly, Sundays at 02:00
+    min_corpus_size: 1000
+    quality_threshold: 0.85
+    canary_fraction: 0.05
+    auto_rollback: true
+
+Write tests in tests/test_distillation.py:
+  - Collector filters traces by all criteria
+  - Formatter strips PII (test with seeded PII)
+  - Evaluator computes gates correctly
+  - Canary rollback triggers on synthetic regression
+  - Integration test: end-to-end on a small synthetic corpus
+
+Acceptance criteria:
+  - Pipeline produces a deployable student model from a 100-trace corpus
+  - Evaluation gates correctly block a deliberately-bad candidate
+  - Auto-rollback fires within 10 minutes of regression detection
+  - All training data is auditable (corpus hash recorded in model metadata)
+  - No teacher trace is included in training data without quality filter pass
+```
+
+### Prompt 23 — Active learning and synthetic data generation
+
+```
+Read architecture.md section 9.4 (router retraining) and your existing
+RouterFeedbackStore from Prompt 11.
+
+Real production feedback is sparse and biased toward what the system
+already handles well. Active learning closes the gap by identifying
+high-value examples to label, and synthetic data generation fills gaps
+the production stream doesn't cover.
+
+Create strata/training/active/ directory:
+
+  strata/training/active/
+    __init__.py
+    uncertainty.py      # uncertainty sampling
+    diversity.py        # diversity sampling via embedding clustering
+    coverage.py         # coverage gaps in the feature space
+    queue.py            # labeling queue management
+    synthetic.py        # synthetic example generation
+
+UncertaintySampler (uncertainty.py):
+  - Queries production traces where router confidence was lowest
+  - Or: where the router and the terminal tier disagreed
+  - Or: where escalation occurred (router under-predicted complexity)
+  - Returns top-N candidates for human labeling
+
+DiversitySampler (diversity.py):
+  - Embeds candidate examples
+  - K-means clusters them
+  - Returns N examples chosen to maximize cluster coverage
+  - Prevents the labeling queue from being dominated by one query type
+
+CoverageAnalyzer (coverage.py):
+  - Compares the feature-space coverage of the current training set
+    to recent production traffic
+  - Identifies regions where production has data but training doesn't
+  - Generates targeted requests for synthetic generation
+
+LabelingQueue (queue.py):
+  - Stores candidates with metadata
+  - Supports CLI-based labeling: `python -m strata.training.active label`
+  - Tracks inter-rater agreement when multiple labelers are configured
+  - Exports labeled data into the training corpus
+
+SyntheticGenerator (synthetic.py):
+  - Uses a frontier LLM to generate examples in identified gap regions
+  - Templates per intent class: "Generate 10 user messages that are
+    {intent} with complexity {N} and risk {R}, with these constraints..."
+  - Generated examples are tagged synthetic=true and tracked separately
+  - Quality filter: synthetic examples must be classified correctly by
+    the current router with high confidence before being added
+    (catches obviously-broken generations)
+
+Configuration in strata.yaml:
+
+  active_learning:
+    enabled: true
+    sampling:
+      uncertainty_weight: 0.6
+      diversity_weight: 0.3
+      coverage_weight: 0.1
+    queue_size_limit: 500
+    synthetic:
+      enabled: true
+      max_per_intent: 200
+      generation_model: claude-sonnet-4-6
+
+CLI:
+  python -m strata.training.active sample --n 100
+  python -m strata.training.active label  # interactive labeling session
+  python -m strata.training.active synthetic --gaps coverage-report.json
+  python -m strata.training.active export --output training-batch.jsonl
+
+Write tests in tests/test_active.py:
+  - Uncertainty sampling returns examples with low router confidence first
+  - Diversity sampling produces a spread across feature space
+  - Coverage analyzer identifies known gaps in toy data
+  - Labeling queue persists across CLI invocations
+  - Synthetic examples that the current router can't classify are rejected
+
+Acceptance criteria:
+  - Active learning pipeline runs weekly and produces 50-200 labeled examples
+  - Synthetic generation respects per-intent caps
+  - Generated examples go through the same quality gates as production data
+  - The combined data improves router accuracy on the holdout by ≥ 2pp
+    over a 4-week cycle (verify with eval harness)
+```
 
 ---
 
-## Tips for getting good results from Cursor on this project
+---
 
-**Lock the contracts first.** Prompt 1 establishes the inter-tier contract. If Cursor drifts on field names or types in later prompts, stop and pin it back to contracts.py. Drift here cascades.
+## Part IV — Monitoring (Prompts 24–27)
 
-**Test the safety layer adversarially.** When Prompt 3 is done, write a separate red-team prompt: "Try to construct a request that bypasses the safety layer. Document any successful bypass and fix it." Do this *before* building Tier C.
+Part IV adds the senses the system needs to detect problems in production: drift detection on inputs and outputs, quality regression alerts, shadow-mode evaluation of candidate models against live traffic, and real-time cost and SLO tracking with anomaly detection. All depend on the eval harness from Prompt 19 and the observability layer from Prompt 12.
 
-**Use mocked LLMs through Prompt 11.** Real LLM calls in tests are slow, expensive, and flaky. Save real-API integration tests for a separate suite that runs less often.
+### Prompt 24 — Drift detection
 
-**Don't let Cursor invent abstractions.** If a prompt says "implement these 5 methods," verify exactly 5 methods. AI assistants love adding speculative interfaces. Trim them.
+```
+Read architecture.md section 13.2 (confidence miscalibration) and your
+existing observability layer from Prompt 12.
 
-**Commit per prompt.** If Prompt 7 produces something good but Prompt 8 ruins it, you want a clean revert point.
+Drift is the silent killer of ML systems. Detecting it requires statistical
+tests on input distributions, output distributions, and embedding
+distributions.
 
-**The orchestrator (Prompt 9) is the integration moment.** Expect this prompt to surface bugs from earlier prompts. Budget extra time for it.
+Create strata/monitoring/drift/ directory:
 
-**Read the generated tests before trusting them.** AI-generated tests often assert behavior the AI wished it had implemented rather than what's actually in the code. Eyeball them.
+  strata/monitoring/drift/
+    __init__.py
+    statistics.py       # statistical tests (KS, PSI, KL, JS divergence)
+    detectors.py        # drift detector classes
+    baselines.py        # reference distribution storage
+    alerts.py           # alert generation
+
+Statistical tests (statistics.py):
+  - kolmogorov_smirnov(reference, current) -> (statistic, p_value)
+  - population_stability_index(reference, current, n_bins=10) -> float
+  - kl_divergence(p, q) -> float
+  - jensen_shannon_divergence(p, q) -> float
+  - chi_square_independence(contingency_table) -> (statistic, p_value)
+
+DriftDetector base class (detectors.py):
+  - fit_baseline(reference_data) -> None
+  - check(current_data) -> DriftReport
+  - DriftReport: {drift_detected: bool, severity: low|medium|high,
+                   metric_value: float, threshold: float, details: dict}
+
+Concrete detectors:
+
+  1. InputDriftDetector:
+     - Tracks distributions of: input length, intent (categorical),
+       complexity (ordinal), feature embedding (PSI on embedding bins)
+     - One detector per dimension; aggregates into composite report
+  
+  2. OutputDriftDetector:
+     - Tracks distributions of: response length, tier_used, tools_called,
+       cost per request, latency
+  
+  3. EmbeddingDriftDetector:
+     - Uses PSI on binned embedding space
+     - Detects semantic shifts in input population
+  
+  4. RouterDriftDetector:
+     - Tracks the distribution of routing decisions over time
+     - Flags if routing distribution shifts significantly
+     - Often the first signal of upstream input drift
+
+BaselineManager (baselines.py):
+  - Stores reference distributions with rolling windows
+  - Configurable: weekly baselines, monthly baselines, all-time
+  - Versioned, so you can compare against any historical baseline
+  - update_baseline(window, data), get_baseline(window) -> Distribution
+
+Drift monitoring service:
+  - Runs on a schedule (default: every 15 minutes for input/output,
+    every hour for embedding/router)
+  - Queries the trace store for the last window's data
+  - Runs all configured detectors
+  - Emits metrics to Prometheus
+  - Triggers alerts (Prompt 25) on high-severity drift
+
+Configuration:
+
+  monitoring:
+    drift:
+      detectors:
+        input:
+          enabled: true
+          interval_minutes: 15
+          baseline_window: 7d
+          psi_threshold: 0.2
+        output:
+          enabled: true
+          interval_minutes: 15
+        embedding:
+          enabled: true
+          interval_minutes: 60
+          baseline_window: 30d
+        router:
+          enabled: true
+          interval_minutes: 15
+
+Write tests in tests/test_drift.py:
+  - KS test rejects on known different distributions
+  - PSI > 0.2 on synthetic shift
+  - PSI < 0.1 on resampled identical distribution
+  - InputDriftDetector flags simulated drift across each dimension
+  - Baseline manager handles missing baselines gracefully
+  - Time-based windowing correctly excludes out-of-window data
+
+Acceptance criteria:
+  - All four detectors integrated and runnable via CLI
+  - `python -m strata.monitoring.drift check --window 1h` produces a report
+  - Drift on the synthetic stress test triggers a high-severity alert
+  - Detectors emit Prometheus metrics readable by Grafana
+  - Documentation includes a runbook for responding to drift alerts
+```
+
+### Prompt 25 — Quality regression detection and alerting
+
+```
+Read architecture.md sections 12 (observability) and 13 (failure modes).
+Reference Prompt 19 (eval harness) and Prompt 24 (drift detection).
+
+Drift detects distribution shifts. Quality regression detects when the
+system is producing worse outputs than it used to. Both matter; both
+need alerts.
+
+Create strata/monitoring/quality/ directory:
+
+  strata/monitoring/quality/
+    __init__.py
+    continuous_eval.py  # runs eval harness on schedule
+    user_feedback.py    # tracks user feedback signals
+    detectors.py        # quality regression detectors
+    alerts.py           # alert routing
+
+ContinuousEval (continuous_eval.py):
+  - Runs the eval harness from Prompt 19 against the golden set
+  - Frequency: every 6 hours by default
+  - Compares to last 7d rolling baseline
+  - Emits metrics: routing_accuracy, response_correctness, ece, per-tier-quality
+  - Records full reports to a results store
+
+UserFeedbackTracker (user_feedback.py):
+  - Accepts feedback events: thumbs up/down, edit-and-resubmit,
+    explicit ratings, abandonment (no follow-up after error)
+  - Aggregates per: tier, intent, tenant, time window
+  - Exposes feedback rate and feedback sentiment metrics
+  - Joins feedback to original traces for context
+
+QualityRegressionDetector (detectors.py):
+  - Triggers on:
+    - Eval accuracy drops > 2pp vs 7d baseline
+    - Feedback positive rate drops > 5pp vs 7d baseline
+    - Safety veto rate increases > 50%
+    - Per-tier confidence drops (ECE worsens > 0.03)
+    - Error rate spikes > 3x baseline
+  - Each trigger produces a structured regression alert
+
+Alert routing (alerts.py):
+  - AlertChannel protocol with implementations:
+    - SlackChannel (webhook URL)
+    - PagerDutyChannel
+    - EmailChannel (SMTP)
+    - WebhookChannel (generic HTTP POST)
+  - AlertRouter routes alerts based on severity + tags:
+    - Critical → PagerDuty
+    - High → Slack #alerts + email
+    - Medium → Slack #alerts
+    - Low → log only
+  - Configurable in strata.yaml
+  - Deduplication: same alert in same window doesn't re-fire
+
+Auto-rollback hooks:
+  - On critical quality regression after a deployment, trigger Prompt 22's
+    canary rollback automatically
+  - Configurable: which regression types trigger rollback
+  - Always require human confirmation for non-canary rollbacks
+
+Configuration:
+
+  monitoring:
+    quality:
+      continuous_eval:
+        enabled: true
+        schedule: "0 */6 * * *"
+        dataset: eval-data/golden/
+      thresholds:
+        accuracy_drop_pp: 2
+        feedback_drop_pp: 5
+        safety_veto_spike: 1.5
+        ece_increase: 0.03
+      alerts:
+        critical:
+          channels: [pagerduty, slack]
+        high:
+          channels: [slack, email]
+
+Write tests in tests/test_quality_monitoring.py:
+  - Continuous eval correctly computes against rolling baseline
+  - Feedback tracker aggregates correctly across dimensions
+  - Each detector trigger fires on synthetic regression
+  - Alert deduplication works within window
+  - Alert channels are testable via mock transports
+
+Acceptance criteria:
+  - Continuous eval runs on schedule and stores results
+  - Synthetic regression triggers correct alert with correct severity
+  - Alert dedup prevents storm on persistent issue
+  - Runbook documents response procedure for each alert type
+  - Integration test: full pipeline from bad deployment to rollback
+```
+
+### Prompt 26 — Shadow mode and traffic replay
+
+```
+Read architecture.md section 14 (deployment topology) and Prompt 22
+(distillation canary deployment).
+
+Shadow mode lets you evaluate a candidate model on real production traffic
+without affecting users. Traffic replay lets you re-run historical
+requests against new versions to validate changes before deployment.
+
+Both are essential for risk-free iteration on a system that handles
+user-facing requests.
+
+Create strata/monitoring/shadow/ directory:
+
+  strata/monitoring/shadow/
+    __init__.py
+    shadow_runner.py    # parallel shadow execution
+    comparator.py       # compares production vs shadow outputs
+    replay.py           # historical traffic replay
+    sampler.py          # selects which requests to shadow
+
+ShadowRunner (shadow_runner.py):
+  - Wraps the orchestrator with a shadow execution mode
+  - When enabled, every (or sampled) production request fans out to:
+    - Production orchestrator (returns response to user)
+    - Shadow orchestrator with candidate config (returns nothing to user)
+  - Shadow execution is async and bounded — doesn't block prod
+  - Failures in shadow are logged but never affect prod
+  - All shadow outputs go to a comparison queue
+
+OutputComparator (comparator.py):
+  - Compares prod vs shadow outputs across dimensions:
+    - Routing decision (same tier?)
+    - Response semantic similarity (embedding cosine)
+    - Response length difference
+    - Tool calls (set intersection)
+    - Cost delta
+    - Latency delta
+  - Generates ComparisonReport per request
+  - Aggregates into ShadowEvaluation over a window
+
+ShadowSampler (sampler.py):
+  - Decides which requests to shadow
+  - Strategies:
+    - random_fraction (e.g., 10% of all traffic)
+    - stratified_by_intent (uniform sample per intent class)
+    - targeted_complex (only complex requests where changes matter)
+    - tenant_filter (specific tenants opted in)
+  - Configurable per shadow config
+
+TrafficReplay (replay.py):
+  - Reads historical traces from the trace store
+  - Re-issues them through a candidate orchestrator
+  - Compares new outputs to historical outputs
+  - Filters out time-sensitive content (today's date, etc.)
+  - Supports replay against the eval harness for structured comparison
+
+CLI:
+  python -m strata.monitoring.shadow start --candidate models/v3 --sample 10%
+  python -m strata.monitoring.shadow stop
+  python -m strata.monitoring.shadow report
+  python -m strata.monitoring.shadow replay --window 7d --candidate v3
+
+Configuration:
+
+  monitoring:
+    shadow:
+      enabled: false  # off by default; opt in per deployment
+      candidates: []  # list of candidate configs to shadow
+      sampler:
+        strategy: random_fraction
+        fraction: 0.10
+      comparison:
+        similarity_threshold: 0.85
+        flag_divergent: true
+      storage:
+        backend: object_store
+        retention_days: 30
+
+Privacy considerations:
+  - Shadow traces contain real user inputs
+  - PII redaction applied before storage (reuse from distillation)
+  - Tenants must opt in if their data is used
+  - Audit log records every shadow execution
+
+Write tests in tests/test_shadow.py:
+  - Shadow execution doesn't affect production response
+  - Shadow failures are isolated
+  - Comparator correctly scores semantic similarity
+  - Replay handles time-sensitive content
+  - Sampler distributions match configuration
+  - Privacy: PII redacted before any storage
+
+Acceptance criteria:
+  - Production traffic continues unaffected with shadow enabled
+  - Shadow execution adds < 5% to overall system load at 10% sampling
+  - Comparator generates actionable reports
+  - Replay against eval set produces same results as direct eval (sanity check)
+  - All shadow data has PII redaction applied
+```
+
+### Prompt 27 — Cost and SLO monitoring with anomaly detection
+
+```
+Read architecture.md section 15 (performance model) and your existing
+observability from Prompt 12.
+
+Cost runaway is a top operational risk for LLM-based agents. SLO violations
+are how you discover quality problems through user pain. Both deserve
+dedicated monitoring with anomaly detection, not just thresholds.
+
+Create strata/monitoring/cost_slo/ directory:
+
+  strata/monitoring/cost_slo/
+    __init__.py
+    budgets.py          # budget tracking per dimension
+    slo.py              # SLO definitions and tracking
+    anomalies.py        # anomaly detection on cost/latency
+    forecasting.py      # cost forecasting
+
+BudgetTracker (budgets.py):
+  - Tracks spending in real time per:
+    - Tenant
+    - User
+    - Intent class
+    - Tier
+    - Tool
+  - Configurable budgets at each level (daily, weekly, monthly)
+  - Soft limits trigger warnings; hard limits block requests
+  - Reset on budget window boundaries
+  - Persistent: budgets survive process restarts
+
+  Budget enforcement integrated into the orchestrator:
+    - On each request, check whether the requesting tenant/user has budget
+    - If hard limit exceeded, route to a deterministic "budget exceeded" response
+    - If soft limit exceeded, log warning and proceed
+    - If a request would exceed budget mid-execution, escalation is blocked
+      and the response uses what was produced at the cheaper tier
+
+SLO definitions (slo.py):
+  - Each SLO is a triplet: (objective, target, window)
+    Example: ("p95 latency < 2000ms", target=99%, window=30d)
+  - Default SLOs:
+    - p50 latency < 500ms, 99% of time, 30d window
+    - p95 latency < 3000ms, 99%, 30d
+    - p99 latency < 10s, 99%, 30d
+    - Availability (no errors) > 99.9%, 30d
+    - Cost per request < $0.05 median, 30d
+  - SLO budgets: how much "headroom" do you have before violation?
+  - Burn rate alerts when SLO budget consumption rate is too high
+
+AnomalyDetector (anomalies.py):
+  - Detects anomalies in cost and latency time series
+  - Methods:
+    - Z-score based (simple, fast)
+    - EWMA-based (handles trending)
+    - Isolation forest (multivariate)
+  - Configurable per metric
+  - Considers periodicity (weekly cycles, daily patterns)
+  - Separates legitimate growth from anomalies
+
+CostForecaster (forecasting.py):
+  - Predicts monthly cost based on current trajectory
+  - Simple linear projection + seasonal adjustment
+  - Per-tenant and global forecasts
+  - Alert on forecast exceeding budget before it happens
+
+Dashboard endpoints (will be consumed by Prompt 28-29's UI):
+  - /api/cost/current  — real-time spending
+  - /api/cost/forecast — projected monthly cost
+  - /api/cost/by_dimension — breakdowns
+  - /api/slo/status — current SLO health
+  - /api/slo/burn_rate — burn rate per SLO
+  - /api/anomalies/recent — recent anomalies with severity
+
+Configuration:
+
+  monitoring:
+    cost_slo:
+      budgets:
+        defaults:
+          daily_per_user: 1.00
+          monthly_per_tenant: 1000.00
+        soft_limit_pct: 80
+        hard_limit_pct: 100
+      slos:
+        - name: p95_latency
+          metric: latency_ms_p95
+          target: 3000
+          objective: 0.99
+          window: 30d
+        - name: availability
+          metric: error_rate
+          target: 0.001
+          objective: 0.999
+          window: 30d
+      anomalies:
+        method: ewma
+        sensitivity: 3.0  # standard deviations
+        min_data_points: 100
+
+Write tests in tests/test_cost_slo.py:
+  - Budget enforcement blocks requests at hard limit
+  - Soft limit logs warning but doesn't block
+  - Budget windows reset correctly
+  - SLO calculation matches manual computation on test data
+  - Burn rate alerts fire when budget consumed too fast
+  - Anomaly detector flags synthetic anomalies
+  - Forecaster predicts known trajectory accurately
+
+Acceptance criteria:
+  - Budget enforcement integrates cleanly with orchestrator
+  - SLO dashboard shows current status for all configured SLOs
+  - Cost forecast within 10% of actual on 7d backtest
+  - Anomaly detection has false positive rate < 5% on stable traffic
+  - Budget violations are logged for audit (write-once)
+```
+
+---
+
+---
+
+## Part V — UI (Prompts 28–30)
+
+Part V exposes the system to operators. Three prompts: a dashboard backend API, a monitoring UI for inspecting traces and watching live traffic, and an administrative panel for editing policies, playbooks, models, and configuration with an approval workflow. The split between Prompts 29 and 30 is intentional — monitoring and administration have different security postures and different audiences.
+
+### Prompt 28 — Dashboard backend API
+
+```
+Read architecture.md section 12 (observability) and Prompts 24-27.
+
+The UI prompts (29-30) need a backend API to consume. This prompt builds
+that API. Stateless service that reads from the existing data stores
+(trace store, metrics, model registry, etc.).
+
+Create strata/api/ directory:
+
+  strata/api/
+    __init__.py
+    server.py           # FastAPI app
+    auth.py             # authentication (API key, JWT)
+    routes/
+      __init__.py
+      traces.py
+      metrics.py
+      models.py
+      policies.py
+      playbooks.py
+      eval.py
+      shadow.py
+      drift.py
+      cost.py
+      websocket.py      # live request stream
+    schemas.py          # Pydantic response models
+    deps.py             # FastAPI dependencies
+
+Use FastAPI. All endpoints are async.
+
+Key routes:
+
+  Traces:
+    GET  /api/traces                 # list with filters
+    GET  /api/traces/{trace_id}      # full trace tree
+    GET  /api/traces/{trace_id}/spans
+
+  Metrics:
+    GET  /api/metrics/summary        # current snapshot
+    GET  /api/metrics/timeseries     # historical
+    GET  /api/metrics/per_tier
+    GET  /api/metrics/per_tenant
+
+  Models:
+    GET  /api/models                 # list all registered models
+    GET  /api/models/{name}/versions
+    POST /api/models/{name}/promote  # promote a version (auth required)
+    GET  /api/models/{name}/calibration  # current calibration stats
+
+  Policies:
+    GET  /api/policies               # list
+    GET  /api/policies/{name}
+    PUT  /api/policies/{name}        # update (auth required)
+    POST /api/policies/{name}/test   # test policy against scenarios
+
+  Playbooks:
+    GET  /api/playbooks              # list
+    GET  /api/playbooks/{name}
+    PUT  /api/playbooks/{name}       # create/update (auth required)
+    DELETE /api/playbooks/{name}     # remove (auth required)
+    GET  /api/playbooks/candidates   # auto-generated candidates
+    POST /api/playbooks/candidates/{id}/accept
+
+  Eval:
+    GET  /api/eval/reports           # historical eval reports
+    GET  /api/eval/reports/{id}
+    POST /api/eval/run               # trigger ad-hoc run (auth required)
+    GET  /api/eval/datasets
+
+  Shadow:
+    GET  /api/shadow/status
+    GET  /api/shadow/comparisons     # recent shadow comparisons
+    POST /api/shadow/start           # auth required
+    POST /api/shadow/stop            # auth required
+
+  Drift:
+    GET  /api/drift/current
+    GET  /api/drift/history
+    GET  /api/drift/baselines
+
+  Cost/SLO:
+    GET  /api/cost/current
+    GET  /api/cost/forecast
+    GET  /api/cost/budgets
+    GET  /api/slo/status
+    GET  /api/slo/burn_rate
+    GET  /api/anomalies/recent
+
+  WebSocket:
+    WS   /api/live/traces            # real-time trace stream
+    WS   /api/live/metrics           # real-time metrics stream
+    WS   /api/live/alerts            # real-time alert stream
+
+Authentication (auth.py):
+  - API key (header: X-API-Key) for service-to-service
+  - JWT for human users (will integrate with Prompt 33's full auth)
+  - Read-only vs read-write keys
+  - All write endpoints require write key
+  - All endpoints log accessor identity to audit log
+
+Pagination, filtering, sorting:
+  - All list endpoints support: page, page_size, sort, filter
+  - Standard query params: ?page=1&page_size=50&sort=-timestamp&filter=tier:FULL_LLM
+  - Response includes pagination metadata
+
+CORS:
+  - Configurable allowed origins
+  - Default: only same-origin in production, * in dev
+
+Health/readiness:
+  GET /healthz   - liveness (always returns 200 if process is up)
+  GET /readyz    - readiness (checks dependencies)
+
+OpenAPI:
+  - FastAPI auto-generates OpenAPI spec at /openapi.json
+  - Swagger UI at /docs
+  - ReDoc at /redoc
+
+Write tests in tests/test_api.py:
+  - All read endpoints return correct shape
+  - Pagination works correctly
+  - Filters narrow results
+  - Write endpoints require auth
+  - WebSocket streams emit events on test data
+  - OpenAPI spec is valid
+
+Acceptance criteria:
+  - All endpoints implemented and documented
+  - `uvicorn strata.api.server:app` runs locally
+  - Swagger UI lists all endpoints with valid examples
+  - Read-only operations work without auth in dev mode
+  - Write operations require auth in all modes
+  - Integration test exercises end-to-end with the orchestrator
+```
+
+### Prompt 29 — Trace inspector and monitoring UI
+
+```
+Read Prompts 12 (observability) and 28 (API).
+
+Build the operator-facing UI that visualizes traces, monitors live traffic,
+and surfaces system health.
+
+Tech stack:
+  - Next.js 14+ (App Router)
+  - TypeScript
+  - Tailwind CSS for styling
+  - shadcn/ui for components
+  - tanstack/react-query for data fetching
+  - recharts for charts
+  - WebSocket via native API
+
+Create directory ui/ at repo root (separate from Python package):
+
+  ui/
+    package.json
+    next.config.js
+    tsconfig.json
+    tailwind.config.ts
+    src/
+      app/
+        layout.tsx
+        page.tsx                    # dashboard home
+        traces/
+          page.tsx                  # trace list
+          [traceId]/
+            page.tsx                # trace detail
+        metrics/
+          page.tsx
+        live/
+          page.tsx                  # live monitoring
+        cost/
+          page.tsx
+        drift/
+          page.tsx
+        eval/
+          page.tsx
+        shadow/
+          page.tsx
+      components/
+        TraceTree.tsx              # tier tree visualization
+        SpanTimeline.tsx           # span timeline (Gantt-style)
+        CostBreakdown.tsx
+        TierBadge.tsx
+        ConfidenceMeter.tsx
+        SafetyFlagList.tsx
+        ReliabilityDiagram.tsx
+        DriftChart.tsx
+        ui/                         # shadcn/ui components
+      lib/
+        api.ts                      # API client (generated from OpenAPI)
+        websocket.ts                # WebSocket connection manager
+        types.ts                    # TypeScript types
+      styles/
+        globals.css
+
+Key views:
+
+  1. Dashboard home (page.tsx):
+     - Request rate sparkline (last 1h, 24h, 7d toggle)
+     - Tier distribution donut (% of traffic per tier)
+     - Active SLOs status grid (green/yellow/red)
+     - Recent alerts feed
+     - Cost today vs budget
+     - Quick links to inspectors
+
+  2. Trace list (/traces):
+     - Paginated table with: timestamp, trace_id, tenant, intent, tier_used,
+       latency, cost, outcome
+     - Filters: tier, intent, tenant, time range, outcome
+     - Click row to open trace detail
+
+  3. Trace detail (/traces/{id}):
+     - Header: request input, final response, cost, latency, tier used
+     - Tier tree component: shows the full traversal (ingress → triage →
+       memory → planner tier(s) → tools → response)
+     - Span timeline: Gantt-style visualization of all spans
+     - Per-tier details: confidence, escalation reasons, prompts (redacted)
+     - Tool call list with arguments and results
+     - Safety flag list
+     - Cost breakdown by component
+
+  4. Live monitoring (/live):
+     - WebSocket-streamed request feed (newest at top, max 50 visible)
+     - Live metrics: requests/sec, p50/p95/p99 latency, tier distribution
+     - Live alert feed
+     - Pause/resume controls
+     - Filter live stream by tier/intent/tenant
+
+  5. Metrics (/metrics):
+     - Time-series charts: request rate, latency percentiles, cost,
+       cache hit rate, safety veto rate
+     - Time range selector (1h, 6h, 24h, 7d, 30d)
+     - Per-tier breakdowns
+     - Comparison mode (overlay current vs previous period)
+
+  6. Cost (/cost):
+     - Current spend (today, MTD, projected)
+     - Cost breakdown by tier, intent, tenant
+     - Budget status with progress bars
+     - Cost forecast chart
+     - Top expensive requests (drilldown to trace)
+
+  7. Drift (/drift):
+     - Drift status per detector
+     - Time-series of PSI/KL values
+     - Recent drift events with severity
+     - Baseline management UI (view, compare, set)
+
+  8. Eval (/eval):
+     - Latest eval report summary
+     - Historical eval scores over time
+     - Per-tag drilldown
+     - Regression highlights
+     - Trigger ad-hoc eval (with auth)
+
+  9. Shadow (/shadow):
+     - Active shadow candidates
+     - Recent comparisons with divergence highlighted
+     - Aggregate divergence metrics
+     - Start/stop shadow (with auth)
+
+TraceTree component design:
+  - Vertical tree showing ingress → triage → planner → tools → response
+  - Each node shows: tier name, latency, cost, confidence
+  - Color-coded by tier (green=cheap, yellow=mid, red=expensive)
+  - Click to expand for full detail
+  - Escalation arrows between tiers when escalation occurred
+
+WebSocket integration:
+  - Single connection multiplexed across views
+  - Subscribe/unsubscribe to event types
+  - Reconnect with exponential backoff
+  - Local buffer for missed messages on reconnect
+
+Theme:
+  - Dark mode default (operators stare at this for hours)
+  - Light mode available
+  - Color palette: status colors (green/yellow/red) consistent across all views
+
+Write tests in ui/tests/:
+  - Use Playwright for end-to-end
+  - Test against a mocked API
+  - Critical paths: load trace list, open trace detail, see WebSocket events
+
+Acceptance criteria:
+  - `npm run dev` serves the UI at localhost:3000
+  - Connects to the API from Prompt 28
+  - All 9 views functional with real backend data
+  - WebSocket reconnects automatically on connection loss
+  - Trace tree renders correctly for all tier combinations
+  - Mobile-responsive layout (operators check on phones sometimes)
+  - Accessibility: keyboard navigation works, screen-reader compatible
+```
+
+### Prompt 30 — Admin panel for policies, playbooks, and configuration
+
+```
+Read Prompts 8 (playbooks), 3 (safety policies), and 28 (API).
+
+The trace inspector from Prompt 29 is for monitoring. The admin panel is
+for *changing things*. Different concerns, different UI.
+
+Add to the existing ui/ directory:
+
+  ui/src/app/admin/
+    layout.tsx                      # admin layout with role check
+    page.tsx                        # admin home
+    policies/
+      page.tsx                      # policy list
+      [policyId]/
+        page.tsx                    # policy editor
+      new/
+        page.tsx                    # new policy
+    playbooks/
+      page.tsx                      # playbook list
+      [name]/
+        page.tsx                    # playbook editor
+      candidates/
+        page.tsx                    # auto-generated candidates
+      new/
+        page.tsx                    # new playbook
+    models/
+      page.tsx                      # model registry
+      [name]/
+        page.tsx                    # model detail with version history
+    config/
+      page.tsx                      # runtime config viewer/editor
+    tenants/
+      page.tsx                      # tenant management
+      [id]/
+        page.tsx                    # tenant detail
+    audit/
+      page.tsx                      # audit log viewer
+
+Key features:
+
+  Policy editor:
+    - YAML editor with syntax highlighting (Monaco editor)
+    - Schema validation in real time (against the JSON schema for policies)
+    - Diff view vs currently deployed version
+    - "Test policy" panel: paste a scenario, see whether it's allowed
+    - Save → creates a draft → requires approval before deployment
+    - Deployment history with rollback option
+
+  Playbook editor:
+    - YAML editor with playbook schema validation
+    - Visual state diagram (rendered from the states/transitions)
+    - Test runner: paste a sample input, see how the playbook would execute
+    - "Promote candidate": review auto-generated candidates from Prompt 23
+      and promote with edits
+    - Version history per playbook
+
+  Playbook candidates view:
+    - List of candidates generated by the auto-promotion job
+    - Each shows: pattern that triggered, example traces, generated YAML
+    - Actions: approve (deploy), edit-and-approve, reject (with reason)
+    - Rejected candidates marked so they don't keep being suggested
+
+  Model registry:
+    - List of all models (intent, complexity, risk, tier B student, etc.)
+    - Per model: version history, metrics over time, current calibration
+    - Promote/rollback actions (with approval workflow)
+    - Compare two versions side-by-side
+    - Trigger retraining (with auth)
+
+  Config viewer/editor:
+    - Current strata.yaml rendered as form
+    - Edit individual values
+    - Save → triggers config reload signal (Prompt 34's hot-reload)
+    - Diff view before save
+    - Validation against config schema
+
+  Tenant management:
+    - List tenants with status, plan, current usage
+    - Per tenant: budgets, policies, feature flags, opt-ins (shadow, etc.)
+    - Suspend/reactivate
+    - View tenant-specific metrics
+
+  Audit log viewer:
+    - All administrative actions logged
+    - Filterable by: user, action type, target, time range
+    - Each entry shows: who, what, when, before/after state
+    - Export to CSV for compliance
+
+Approval workflow:
+  - All changes to policies, playbooks, models, config require approval
+  - Two-person rule for production changes (configurable)
+  - Approval requests appear in a queue for designated reviewers
+  - Slack/email notifications on pending approvals
+
+Role-based UI (full RBAC in Prompt 33):
+  - Viewer: can see everything in admin, change nothing
+  - Editor: can draft changes, can't deploy
+  - Approver: can approve and deploy changes
+  - Admin: all of the above + tenant management
+
+Form patterns:
+  - Use shadcn/ui form components throughout
+  - Validation errors inline
+  - Unsaved changes warning on navigation
+  - Save shows progress; success shows toast
+
+Write tests in ui/tests/admin/:
+  - Policy editor saves draft and triggers approval
+  - Playbook editor validates schema in real time
+  - Candidate approval flow end-to-end
+  - Config edit triggers reload
+  - Audit log captures all admin actions
+
+Acceptance criteria:
+  - All admin views functional with real backend data
+  - Monaco editor with schema validation works for YAML files
+  - Approval workflow tested end-to-end
+  - All admin actions appear in audit log
+  - Role-based access enforced (uses Prompt 28's auth as stub; tightens in Prompt 33)
+  - Mobile layout degrades gracefully (admin is mostly desktop work)
+```
+
+---
+
+---
+
+## Part VI — Production hardening (Prompts 31–34)
+
+Part VI is the operational layer: streaming responses with cancellation, the full resilience stack (circuit breakers, retries, fallback chains, timeouts, bulkheads, chaos tests), authentication with RBAC and comprehensive audit logging, and the async infrastructure (job queue, cron scheduling, webhooks, config hot-reload) that turns the system into something that runs itself. By the end of Part VI you have a platform you can hand to an SRE team.
+
+### Prompt 31 — Streaming responses
+
+```
+Read architecture.md section 10 (control flow) and your existing
+orchestrator from Prompt 9.
+
+User-facing agents need to stream responses. Watching a spinner for 5 seconds
+feels broken; seeing tokens appear feels alive. Streaming also enables early
+cancellation, which saves cost when users abandon.
+
+Modify the orchestrator and tier planners to support streaming.
+
+Streaming protocol:
+
+  Server-Sent Events (SSE) over HTTP for unidirectional streams
+  WebSocket for bidirectional (when client needs to send cancellations)
+  Both protocols emit the same event types:
+
+  Event types:
+    request.received          # request entered the system
+    routing.decision          # triage routed to a tier
+    tier.entered             # entering a tier (with tier name)
+    memory.gathered          # memory context loaded
+    plan.step                # planner produced a step
+    tool.call.started        # tool execution beginning
+    tool.call.completed      # tool result received
+    safety.checked           # safety check completed
+    safety.vetoed            # safety vetoed an action
+    response.token           # incremental response token
+    response.partial         # partial response (chunked)
+    tier.escalating          # escalating to next tier
+    response.completed       # final response ready
+    error                    # error occurred
+    cancelled                # request was cancelled
+
+Implementation:
+
+  1. Convert orchestrator.handle() to an async generator:
+     async def handle_stream(self, request) -> AsyncIterator[StreamEvent]
+     - Yields events as they happen
+     - Maintains backward-compatible handle() that consumes the stream
+       and returns the final AgentResponse
+
+  2. Add streaming to LLM planners (Tier B/C/D):
+     - Use Anthropic SDK's streaming API
+     - Emit response.token events for each chunk
+     - Emit plan.step events for tool use blocks
+     - Aggregate into final response while streaming
+
+  3. Tool execution streaming:
+     - Long-running tools emit progress events
+     - Tool protocol extended with optional stream_progress callback
+
+  4. Add cancellation support:
+     - Each request has a cancellation token
+     - Checked at: start of each tier, before each tool call, between
+       LLM streaming chunks
+     - On cancellation: clean shutdown, emit cancelled event, log
+       partial cost incurred
+
+API endpoints (add to Prompt 28's API):
+  POST /api/agent/stream    # SSE endpoint
+  WS   /api/agent/ws        # WebSocket endpoint with bidirectional events
+
+Client SDK considerations:
+  - The Python SDK (Prompt 28 generated; Prompt 34 fleshes out) needs
+    a streaming client
+  - JavaScript client (used by Prompt 29's UI eventually)
+
+Backpressure:
+  - If client can't keep up (slow consumer), drop fine-grained events
+    (response.token) but keep coarse events (tier.entered, tool.call.*)
+  - Configurable: drop_fine_events_on_slow_client = true
+
+UI integration:
+  - Prompt 29's live monitoring page subscribes to stream events
+  - Trace detail (29) can replay stream events for completed requests
+
+Write tests in tests/test_streaming.py:
+  - Stream events arrive in correct order
+  - Cancellation halts execution within 100ms
+  - Partial cost is tracked on cancellation
+  - Backpressure drops fine events but keeps coarse
+  - SSE and WebSocket clients receive same events
+  - Stream survives transient tool failures
+
+Acceptance criteria:
+  - Streaming reduces perceived latency: first token within 500ms for Tier C
+  - Cancellation works at every checkpoint
+  - All event types documented in OpenAPI/AsyncAPI spec
+  - Backward compatibility: existing handle() interface unchanged
+  - Memory: streaming doesn't accumulate full response in memory before sending
+```
+
+### Prompt 32 — Circuit breakers, retries, and graceful degradation
+
+```
+Read architecture.md section 13 (failure modes and mitigations).
+
+In production, every external dependency will fail at some point. The
+system needs to detect failures, route around them, and degrade gracefully
+rather than cascade.
+
+Create strata/resilience/ directory:
+
+  strata/resilience/
+    __init__.py
+    circuit_breaker.py
+    retry.py
+    fallback.py
+    timeout.py
+    bulkhead.py
+
+CircuitBreaker (circuit_breaker.py):
+  - Three states: CLOSED (healthy), OPEN (failing, short-circuit),
+    HALF_OPEN (testing recovery)
+  - Trip on configured failure threshold (rate or count)
+  - Recovery: time-based, then probe with single request
+  - Per-breaker config: failure_threshold, recovery_timeout, half_open_max
+  - Metrics exposed: state, failure_rate, last_state_change
+
+  Apply circuit breakers to:
+    - Each tier (Tier B, C, D, individually)
+    - Each external tool
+    - Each memory backend (L2, L3, L4 vector/graph stores)
+    - LLM API clients
+
+RetryHandler (retry.py):
+  - Exponential backoff with jitter
+  - Configurable: max_attempts, base_delay, max_delay, jitter_factor
+  - Retry-able errors classified explicitly (rate limit, timeout, 5xx)
+  - Non-retry-able errors (auth, validation) fail fast
+  - Each retry logged with attempt number and reason
+
+  Apply retries to:
+    - LLM API calls (with exponential backoff)
+    - Tool invocations marked retryable in their meta
+    - Memory backend operations
+
+FallbackChain (fallback.py):
+  - Defines fallback paths when primary fails:
+    - Tier B fails → Tier C (degraded cost)
+    - Tier C fails → Tier D (more cost) or Tier B (degraded capability)
+    - Tier D fails → Tier C
+    - Memory L2 fails → skip semantic cache
+    - Tool fails → planner notified, plan revised
+  - Fallback paths configurable per environment
+  - Cost-aware: fallback to expensive tier only if user budget allows
+
+TimeoutEnforcer (timeout.py):
+  - Hard timeout per tier (configurable):
+    - Tier A: 100ms
+    - Tier B: 5s
+    - Tier C: 30s
+    - Tier D: 5min
+  - On timeout: cancel in-flight, log, escalate or return partial
+  - Timeouts respect cancellation token from Prompt 31
+
+Bulkhead (bulkhead.py):
+  - Concurrency limits per tier and per tool
+  - Prevents one slow tier from consuming all worker threads
+  - Implemented as bounded semaphore
+  - Queue depth metrics exposed
+  - Reject with backpressure error when bulkhead full
+
+Integration into orchestrator:
+  - All external calls wrapped with circuit breaker + retry + timeout
+  - Tier execution wrapped with bulkhead
+  - Fallback chain consulted on tier failures before user-facing error
+  - All resilience events emitted as stream events (Prompt 31)
+
+Configuration:
+
+  resilience:
+    circuit_breakers:
+      tier_b:
+        failure_threshold: 5
+        failure_rate: 0.5
+        window_seconds: 60
+        recovery_timeout: 30
+      tier_c:
+        failure_threshold: 5
+        recovery_timeout: 60
+      memory_l2:
+        failure_threshold: 10
+        recovery_timeout: 30
+    retries:
+      llm_call:
+        max_attempts: 3
+        base_delay: 1.0
+        max_delay: 10.0
+      tool_call:
+        max_attempts: 2
+    timeouts:
+      tier_a: 100
+      tier_b: 5000
+      tier_c: 30000
+      tier_d: 300000
+    fallback:
+      tier_b_failed: [tier_c]
+      tier_c_failed: [tier_d, tier_b]
+      tier_d_failed: [tier_c]
+      memory_l2_failed: skip
+    bulkheads:
+      tier_b: 100
+      tier_c: 50
+      tier_d: 10
+
+Health checks:
+  - /healthz   : process alive
+  - /readyz    : all critical dependencies reachable (LLM API, memory stores)
+  - /degradedz : returns current circuit breaker states + bulkhead utilization
+
+Chaos testing harness (tests/chaos/):
+  - Injects failures into components under test
+  - Failure types: timeout, error, slow_response, intermittent
+  - Verifies graceful degradation per scenario
+  - Run with: pytest tests/chaos/
+
+Write tests in tests/test_resilience.py and tests/chaos/:
+  - Circuit breaker trips at threshold
+  - Circuit breaker recovers after timeout
+  - Retry with exponential backoff verified
+  - Fallback chain executes in order
+  - Timeouts honored within tolerance
+  - Bulkhead rejects excess concurrent requests
+  - Chaos: each component failure produces a clean degraded response
+
+Acceptance criteria:
+  - System remains responsive under 50% LLM API failure rate
+  - System produces useful response when Tier C is fully offline
+  - No request hangs indefinitely (timeouts hard-enforced)
+  - All resilience state visible via /degradedz endpoint
+  - Chaos test suite passes for all defined failure scenarios
+```
+
+### Prompt 33 — Authentication, RBAC, and audit logging
+
+```
+Read Prompts 18 (multi-tenant), 28 (API auth stubs), and 30 (admin RBAC stubs).
+
+This prompt formalizes auth across the system: who is making each request,
+what are they allowed to do, and what did they actually do.
+
+Create strata/auth/ directory:
+
+  strata/auth/
+    __init__.py
+    identity.py         # principal types
+    authentication.py   # how identity is established
+    authorization.py    # what each principal can do
+    audit.py            # what each principal did
+    tokens.py           # API key and JWT management
+    middleware.py       # FastAPI middleware
+
+Identity model (identity.py):
+
+  Principal types:
+    - User (human, identified by user_id)
+    - ServiceAccount (machine, identified by client_id)
+    - Anonymous (no identity; only for unauthenticated public endpoints)
+
+  Principal class:
+    - id: str
+    - type: PrincipalType
+    - tenant_id: str | None
+    - roles: list[Role]
+    - attributes: dict
+    - authenticated_at: datetime
+
+Authentication (authentication.py):
+
+  Supported methods:
+    - API Key (header: X-API-Key)
+    - JWT bearer token (header: Authorization: Bearer <token>)
+    - OAuth 2.0 / OIDC (for human users via the UI)
+
+  Authenticator protocol:
+    - async def authenticate(request) -> Principal | None
+
+  Implementations:
+    - ApiKeyAuthenticator with key store
+    - JwtAuthenticator with public key verification
+    - OidcAuthenticator with provider config
+
+Authorization (authorization.py):
+
+  RBAC model:
+    - Permissions are strings: "policies:read", "policies:write",
+      "playbooks:approve", "models:promote", "tenants:admin",
+      "traces:read", "config:write", etc.
+    - Roles are sets of permissions
+    - Built-in roles: viewer, editor, approver, admin, super_admin
+    - Custom roles configurable per tenant
+
+  Authorization decisions:
+    - is_authorized(principal, permission) -> bool
+    - require(permission) decorator for FastAPI routes
+    - In-code: `await authz.check(principal, "policies:write", resource=policy_id)`
+
+  Tenant isolation (building on Prompt 18):
+    - Default rule: principals can only act on resources within their tenant
+    - super_admin role can act cross-tenant
+    - All authorization checks include tenant context
+
+Audit log (audit.py):
+
+  AuditEvent:
+    - timestamp: datetime
+    - principal: Principal
+    - action: str (e.g., "policy.update", "model.promote")
+    - resource: dict (resource type and ID)
+    - before_state: dict | None  # for mutations
+    - after_state: dict | None   # for mutations
+    - source_ip: str
+    - user_agent: str
+    - trace_id: str
+    - outcome: Literal["success", "denied", "error"]
+
+  AuditLogger:
+    - log(event) - writes to durable, append-only store
+    - search(filters) -> list[AuditEvent]
+    - export(filters, format) -> bytes
+
+  Storage:
+    - Primary: structured JSONL to disk with daily rotation
+    - Optional: ship to SIEM via syslog or webhook
+    - Retention: configurable, default 7 years for compliance
+
+Token management (tokens.py):
+
+  ApiKey:
+    - id: str
+    - name: str (human-readable, e.g., "production-api")
+    - prefix: str (visible: "sk_live_abc...")
+    - hash: str (stored, never visible after creation)
+    - tenant_id: str
+    - roles: list[str]
+    - scopes: list[str] (resource patterns the key can access)
+    - expires_at: datetime | None
+    - last_used_at: datetime | None
+    - revoked: bool
+
+  Operations:
+    - generate(name, tenant, roles, scopes, expires_in) -> (ApiKey, plaintext)
+    - verify(plaintext) -> ApiKey | None
+    - revoke(key_id) -> None
+    - rotate(key_id) -> (new ApiKey, plaintext)
+
+  Plaintext shown only once at creation. Store hash only.
+
+Middleware (middleware.py):
+
+  AuthMiddleware:
+    - Authenticates every request via configured authenticators
+    - Attaches Principal to request.state
+    - Logs every authenticated/denied request to audit
+    - Unauthenticated routes whitelisted explicitly
+
+  Apply to all API routes from Prompt 28.
+
+PII handling:
+  - Redaction utility for logs and traces
+  - Configurable PII patterns (emails, phones, SSNs, credit cards)
+  - All audit log entries pass through redactor before persistence
+  - Field-level redaction support in API responses
+
+Integration:
+  - All API routes from Prompt 28 require auth (except /healthz)
+  - All admin UI routes from Prompt 30 require corresponding permissions
+  - Permission gate (Prompt 2) extended to consider principal in addition to tier
+  - Safety policy can reference principal attributes in conditions
+
+Configuration:
+
+  auth:
+    authenticators:
+      - type: api_key
+        enabled: true
+      - type: jwt
+        enabled: true
+        issuer: https://auth.example.com
+        audience: strata-api
+    rbac:
+      builtin_roles_enabled: true
+      custom_roles_config: roles.yaml
+    audit:
+      backend: file
+      path: /var/log/strata/audit.jsonl
+      retention_days: 2555  # 7 years
+      pii_redaction: true
+
+Write tests in tests/test_auth.py:
+  - API key generation and verification
+  - JWT validation (including expiration)
+  - Role-based authorization decisions
+  - Tenant isolation enforcement
+  - Cross-tenant access denied for non-admin
+  - Audit log captures all auth events
+  - PII redaction in audit logs
+  - Token rotation invalidates old token
+
+Acceptance criteria:
+  - Every API endpoint authenticated and authorized
+  - Audit log captures all write operations with before/after state
+  - Tenant isolation verified under adversarial test (try cross-tenant access)
+  - Tokens never logged in plaintext anywhere
+  - PII redaction applied to all stored logs
+  - Performance: auth adds < 5ms to request latency
+```
+
+### Prompt 34 — Async job queue, scheduling, and webhooks
+
+```
+Read architecture.md sections 9 (reflection and learning) and your existing
+distillation/active learning pipelines (Prompts 22, 23).
+
+Several Phase 2 features need to run on schedules or as long-running async
+jobs (distillation, active learning, drift checks, eval, cost forecasting).
+Some need to notify external systems when things happen (webhooks). This
+prompt unifies that infrastructure.
+
+Create strata/jobs/ directory:
+
+  strata/jobs/
+    __init__.py
+    queue.py            # job queue abstraction
+    scheduler.py        # cron-style scheduling
+    worker.py           # job execution
+    webhooks.py         # webhook delivery
+    registry.py         # job type registration
+
+Job queue (queue.py):
+
+  JobBackend protocol:
+    - async def enqueue(job: Job) -> JobId
+    - async def dequeue(timeout: float) -> Job | None
+    - async def complete(job_id, result) -> None
+    - async def fail(job_id, error, retry: bool) -> None
+    - async def status(job_id) -> JobStatus
+
+  Implementations:
+    - InMemoryQueue (single process, for dev/test)
+    - RedisQueue (production)
+    - PostgresQueue (alternative for production)
+
+  Job:
+    - id: str
+    - job_type: str
+    - payload: dict
+    - status: enum (pending, running, completed, failed, retrying)
+    - attempts: int
+    - max_attempts: int
+    - created_at, started_at, completed_at
+    - result: Any | None
+    - error: str | None
+
+Scheduler (scheduler.py):
+
+  Cron-style scheduling for recurring jobs:
+    - Express schedules in standard cron syntax
+    - Schedule registry loaded from config
+    - Distributed lock to prevent duplicate execution across workers
+    - Catch-up on missed runs configurable
+
+  ScheduledJob:
+    - schedule: str (cron expression)
+    - job_type: str
+    - payload: dict
+    - timezone: str
+    - catchup: bool
+
+Worker (worker.py):
+
+  JobWorker:
+    - Polls queue, executes jobs by dispatching to registered handlers
+    - Handles retries with exponential backoff
+    - Reports metrics: queue depth, job rate, success rate, latency
+    - Graceful shutdown: finishes current job, doesn't take new ones
+
+  Worker pool:
+    - Configurable concurrency
+    - Per-job-type concurrency limits
+    - Resource-aware: GPU-bound jobs run on GPU workers separately
+
+Job registry (registry.py):
+
+  Built-in job types registered:
+    - eval.continuous           # runs eval harness
+    - drift.check                # runs drift detection
+    - distillation.collect       # gathers training corpus
+    - distillation.train         # trains student model
+    - distillation.evaluate      # evaluates candidate
+    - active.sample              # selects examples for labeling
+    - playbook.promote           # auto-promotion job
+    - cost.forecast              # cost forecasting
+    - cleanup.old_traces         # data retention
+    - cleanup.expired_cache      # cache eviction
+
+  Each job type implements JobHandler:
+    async def handle(self, payload: dict) -> JobResult
+
+Webhooks (webhooks.py):
+
+  WebhookSubscription:
+    - id: str
+    - tenant_id: str
+    - url: str
+    - secret: str (for HMAC signing)
+    - event_types: list[str]  # which events to send
+    - active: bool
+
+  WebhookDispatcher:
+    - subscribe(subscription) -> None
+    - unsubscribe(id) -> None
+    - dispatch(event) -> None  # async fan-out to all matching subscriptions
+    - retry with exponential backoff on failure
+    - dead-letter queue for permanently failed deliveries
+    - signs each payload with HMAC-SHA256 using subscription's secret
+
+  Event types webhooks can subscribe to:
+    - request.completed
+    - alert.fired
+    - drift.detected
+    - deployment.completed
+    - deployment.rolled_back
+    - quality.regression
+    - budget.exceeded
+    - audit.event
+
+  Each event includes: event_type, timestamp, payload, signature
+
+Configuration:
+
+  jobs:
+    backend: redis
+    redis_url: redis://localhost:6379/0
+    workers:
+      default:
+        concurrency: 10
+      gpu:
+        concurrency: 2
+        node_selector: gpu=true
+    schedules:
+      - schedule: "0 */6 * * *"
+        job_type: eval.continuous
+      - schedule: "*/15 * * * *"
+        job_type: drift.check
+      - schedule: "0 2 * * 0"
+        job_type: distillation.collect
+      - schedule: "0 3 * * 0"
+        job_type: distillation.train
+      - schedule: "0 0 * * *"
+        job_type: cleanup.old_traces
+      - schedule: "0 0 1 * *"
+        job_type: cost.forecast
+
+  webhooks:
+    enabled: true
+    max_retries: 5
+    retry_delay_seconds: 60
+    dead_letter_retention_days: 30
+
+API endpoints (add to Prompt 28):
+  GET    /api/jobs                       # list jobs
+  GET    /api/jobs/{id}                  # job detail
+  POST   /api/jobs                       # enqueue ad-hoc job (auth required)
+  DELETE /api/jobs/{id}                  # cancel pending job
+  GET    /api/schedules                  # list scheduled jobs
+  GET    /api/webhooks                   # list webhook subscriptions (tenant-scoped)
+  POST   /api/webhooks                   # create subscription
+  PUT    /api/webhooks/{id}              # update subscription
+  DELETE /api/webhooks/{id}              # delete subscription
+  POST   /api/webhooks/{id}/test         # send test event
+
+UI integration:
+  Add to admin panel (Prompt 30):
+    - Jobs view: queue depth, running jobs, recent failures, retry/cancel
+    - Schedules view: list scheduled jobs, run history, next run time
+    - Webhooks view: subscriptions per tenant, delivery history, dead letters
+
+Config hot-reload:
+  - On strata.yaml change (via admin panel or SIGHUP signal):
+    - Validate new config
+    - Atomic swap of in-memory config
+    - Reconfigure components that listen for config changes
+    - Components that can't hot-reload (e.g., model loading) are noted
+      and require restart
+  - Hot-reload event published as job/webhook event
+
+Write tests in tests/test_jobs.py and tests/test_webhooks.py:
+  - Queue: enqueue/dequeue, retry, dead letter
+  - Scheduler: cron parsing, distributed lock, catch-up behavior
+  - Worker: graceful shutdown, concurrent execution, error handling
+  - Webhooks: HMAC signing, retry behavior, dead letter delivery
+  - End-to-end: scheduled job runs and produces webhook event
+  - Config hot-reload reconfigures components correctly
+
+Acceptance criteria:
+  - All scheduled jobs from configuration execute on time
+  - Job worker survives transient failures and retries appropriately
+  - Webhook deliveries signed and verifiable
+  - Failed webhooks go to dead letter after max retries
+  - Job queue depth < 100 under normal production load
+  - Hot-reload changes config without restart for supported components
+  - Scheduled jobs visible in admin panel with next run times
+```
+
+---
+
+## Tips for getting good results from Cursor across all 35 prompts
+
+### Foundational practices (apply throughout)
+
+**Lock the contracts first.** Prompt 1 establishes the inter-tier contract. If Cursor drifts on field names or types in later prompts, stop and pin it back to `contracts.py`. Drift here cascades through every component that follows.
+
+**Commit per prompt.** Each prompt is a logical commit boundary. If Prompt 7 produces something good but Prompt 8 ruins it, you want a clean revert point. This rule pays off most when something downstream surfaces a bug planted three prompts ago.
+
+**Read the generated tests before trusting them.** AI-generated tests often assert behavior the AI wished it had implemented rather than what's actually in the code. Eyeball every test file before accepting it.
+
+**Don't let Cursor invent abstractions.** If a prompt says "implement these 5 methods," verify exactly 5 methods. AI assistants love adding speculative interfaces that will never be used. Trim them.
+
+**Fresh chat per prompt.** Long-running Cursor sessions drift. The context that helped on Prompt 5 distracts on Prompt 12. Start clean, hand Cursor only what it needs.
+
+### Phase-specific lessons
+
+**Test the safety layer adversarially (after Prompt 3).** Write a separate red-team session: "Try to construct a request that bypasses the safety layer. Document any successful bypass and fix it." Do this *before* building Tier C. A safety layer that hasn't been attacked has never been tested.
+
+**Use mocked LLMs through Prompt 11.** Real LLM calls in tests are slow, expensive, and flaky. Save real-API integration tests for a separate suite that runs on tags or merge to main, not on every commit.
+
+**The orchestrator (Prompt 9) is the integration moment.** Expect this prompt to surface bugs from earlier prompts. Budget extra time. The integration is where false assumptions about contracts get exposed.
+
+**Phase 2 prompts assume more context.** Each phase 2 prompt references modules built in phase 1. Make sure Cursor has indexed the existing codebase before starting. A fresh `Cmd-Shift-P → Index Codebase` at the start of each session pays off.
+
+**Eval-driven development from Prompt 19 onward.** The eval harness is the lever. After every subsequent prompt, run the eval suite. If a change regresses the suite, fix that before moving on. Don't accumulate test debt.
+
+**Train on bootstrap data first, real data later.** Prompts 20–23 build the training pipeline. Initial training uses synthetic/bootstrap data. Don't wait until you have months of production traces to validate the pipeline works — verify it on bootstrap data, then re-train when real data accumulates.
+
+**Treat the UI prompts (29–30) as one logical unit.** They share a frontend codebase, component library, and design system. Build them in sequence in the same dev environment, not in separate sessions weeks apart.
+
+**Resilience prompts need stress tests, not just unit tests (Prompt 32).** Circuit breakers and bulkheads only matter under load. The chaos test harness is the real acceptance criterion. Don't skip it because unit tests pass.
+
+**Auth is sensitive (Prompt 33).** Tenant isolation, audit logging, credential handling — if a test feels weak, write more tests. If a code path feels unaudited, audit it. This is the prompt where bugs become security incidents.
+
+**Webhooks are user-facing API surface (Prompt 34).** Event names, payload shape, signature format — external consumers will integrate against these. Document the webhook contract as carefully as the agent API itself. Breaking webhook contract changes are painful.
+
+**The schedule in Prompt 34 is the system's heartbeat.** Once it's running, evals run every 6 hours, drift checks every 15 minutes, distillation every Sunday. The system starts improving itself. Watch the dashboards from Prompt 29 closely for the first two weeks — that's where unexpected behavior surfaces.
+
+---
+
+## What you'll have after all 35 prompts
+
+A production-grade agent platform with:
+
+- **Tiered routing** — FSM → classical ML → small NN → small LLM → frontier LLM → reasoning model, with confidence-calibrated escalation
+- **Memory hierarchy** — working, conversation, semantic cache, episodic, knowledge graph, cold archive
+- **Safety layer** — declarative policy engine with veto authority over every tier
+- **Measurement** — every change validated against golden datasets with regression detection on quality, cost, and latency
+- **Training** — ML-backed routing that learns from feedback, weekly distillation that absorbs the easy distribution into cheap tiers, active learning to fill gaps
+- **Monitoring** — drift detection, quality regression alerts, shadow mode for risk-free testing, real-time cost and SLO tracking with anomaly detection
+- **Observability UI** — trace inspector, live monitoring, cost analytics, drift status, eval reports
+- **Operator tools** — policy editor, playbook editor with auto-promotion review, model registry, tenant management, audit log
+- **Resilience** — circuit breakers, retries, fallback chains, timeouts, bulkheads, chaos-tested
+- **Auth** — RBAC, API keys, JWT, OIDC, tenant isolation, comprehensive audit log
+- **Async infrastructure** — job queue, cron scheduling, webhooks with HMAC signing, config hot-reload
+- **Streaming** — SSE/WebSocket responses with cancellation support
+
+The result is a system you can hand to an SRE team, give to compliance for review, and operate at scale.
+
+## What's not covered (Phase 3 territory)
+
+Things you might want eventually but don't need yet:
+
+- **Multi-region deployment** — cross-region replication, geo-routing, regional failover
+- **Cost optimization via mixed providers** — routing across multiple LLM providers based on cost/availability
+- **Embedding model fine-tuning** — domain-adapted embeddings for L2/L3
+- **Knowledge graph (L4)** — production GraphRAG over a real graph DB
+- **Voice and multimodal** — audio input/output, image understanding integrated into tiers
+- **Federated learning** — training across tenants without centralizing data
+- **Differential privacy** — formal privacy guarantees for distillation training data
+- **Real-time collaboration** — multiple operators viewing the same trace simultaneously
+- **Compliance certifications** — SOC2, HIPAA, GDPR-specific controls (the audit log is the foundation; specifics depend on jurisdiction)
+
+These are all real things you might build. None are needed for a working, monitored, trainable, operable agent.

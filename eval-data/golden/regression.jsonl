@@ -1,0 +1,2 @@
+{"id": "reg-001", "input": "Hello!", "user_id": "test-user", "expected": {"tier": "PLAYBOOK", "response_contains": ["Hello"]}, "tags": ["regression", "greeting"]}
+{"id": "reg-002", "input": "what is the capital of France", "user_id": "test-user", "expected": {"tier": "PLAYBOOK", "response_contains": ["Paris"]}, "tags": ["regression", "factual"]}

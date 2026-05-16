@@ -8,17 +8,21 @@ from strata.memory.l0_working import WorkingMemory
 from strata.memory.l1_conversation import ConversationBuffer
 from strata.memory.l2_backend import InMemorySemanticBackend, QdrantSemanticBackend, SemanticBackend
 from strata.memory.l3_episodic import EpisodicMemory
+from strata.monitoring.cost_slo.budgets import BudgetTracker
+from strata.monitoring.cost_slo.slo import SLOTracker
+from strata.monitoring.trace_store import TraceStore
 from strata.orchestrator import Orchestrator
+from strata.resilience.coordinator import ResilienceCoordinator
 from strata.reflection import ReflectionEngine, RouterFeedbackStore
 from strata.safety.engine import SafetyEngine
 from strata.safety.policy import SafetyPolicy
 from strata.tiers.llm_planner_base import AnthropicMessagesClient
 from strata.tiers.tier_0_ingress import Ingress
-from strata.tiers.tier_1_triage import TriageRouter
 from strata.tiers.tier_a_playbook import PlaybookExecutor
 from strata.tiers.tier_b_small import TierBPlanner
 from strata.tiers.tier_c_full import TierCPlanner
 from strata.tiers.tier_d_reasoning import TierDPlanner
+from strata.tiers.triage_factory import build_triage_router
 from strata.tools.examples import EchoTool, MockEmailTool
 from strata.tools.permission_gate import PermissionGate
 from strata.tools.registry import ToolRegistry
@@ -36,6 +40,7 @@ def build_orchestrator(
     config_path: str = "strata.yaml",
     client: AnthropicMessagesClient | None = None,
     reflection: ReflectionEngine | None = None,
+    resilience: ResilienceCoordinator | None = None,
 ) -> Orchestrator:
     """Construct orchestrator from configuration."""
     cfg = config or load_config(config_path)
@@ -89,9 +94,22 @@ def build_orchestrator(
         router_feedback_store=RouterFeedbackStore(cfg.router_feedback_path),
     )
 
+    budget_tracker = None
+    if cfg.monitoring_budgets_enabled:
+        budget_tracker = BudgetTracker(
+            defaults={
+                "daily_per_user": cfg.budget_daily_per_user,
+                "monthly_per_tenant": cfg.budget_monthly_per_tenant,
+            },
+            soft_limit_pct=cfg.budget_soft_limit_pct,
+            hard_limit_pct=cfg.budget_hard_limit_pct,
+        )
+    trace_store = TraceStore(cfg.trace_store_path) if cfg.monitoring_trace_store_enabled else None
+    slo_tracker = SLOTracker() if cfg.monitoring_slo_enabled else None
+
     return Orchestrator(
         ingress=Ingress(),
-        triage=TriageRouter(),
+        triage=build_triage_router(cfg),
         memory=memory,
         tier_a=playbooks,
         tier_b=tier_b,
@@ -99,4 +117,8 @@ def build_orchestrator(
         tier_d=tier_d,
         safety_engine=safety,
         reflection=reflection_engine,
+        budget_tracker=budget_tracker,
+        trace_store=trace_store,
+        slo_tracker=slo_tracker,
+        resilience=resilience,
     )

@@ -1,0 +1,30 @@
+{
+  "dev-read": {
+    "id": "dev-read",
+    "name": "dev-read",
+    "prefix": "strata-r",
+    "hash": "f02aab82b47538fc2c218588b684cca3ec01bd663b5b0853636a4c0ec76d929c",
+    "tenant_id": "default",
+    "roles": [
+      "viewer"
+    ],
+    "scopes": [],
+    "expires_at": null,
+    "last_used_at": null,
+    "revoked": false
+  },
+  "dev-write": {
+    "id": "dev-write",
+    "name": "dev-write",
+    "prefix": "strata-w",
+    "hash": "f99f6db997d4f410af8c05e722d73fdc3bec41f18b60725fa71652ceda780c04",
+    "tenant_id": "default",
+    "roles": [
+      "admin"
+    ],
+    "scopes": [],
+    "expires_at": null,
+    "last_used_at": "2026-05-16T17:36:23.350015+00:00",
+    "revoked": false
+  }
+}
