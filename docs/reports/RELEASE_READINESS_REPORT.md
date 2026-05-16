@@ -26,7 +26,7 @@
 | UI build | `cd ui && npm run build` | **PASS** |
 | Eval stderr | no ContextVar ValueError | **PASS** |
 | Doc links | internal markdown | **PASS** (prior Phase D) |
-| Quickstart script | `scripts/verify_quickstart.sh` | **WARN** — not run in this session (requires git worktree) |
+| Quickstart script | `scripts/sh/verify_quickstart.sh` | **WARN** — not run in this session (requires git worktree) |
 
 ## Artifacts
 
@@ -37,14 +37,14 @@
 | Streaming | [STREAMING_STABILITY_REPORT.md](STREAMING_STABILITY_REPORT.md) |
 | Auth | [AUTH_CONSOLIDATION_REPORT.md](AUTH_CONSOLIDATION_REPORT.md) |
 | Eval baseline | [EVAL_BASELINE_REPORT.md](EVAL_BASELINE_REPORT.md) |
-| Doc index | [docs/README.md](../README.md) |
+| Doc index | [README.md](../../README.md) |
 | Baseline JSON | `eval-data/baselines/baseline-golden-dev.json` |
 
 ## Remaining (non-blocking)
 
 - Ratchet coverage fail_under toward 60%+
 - Migrate duplicate `MockAnthropicClient` copies in individual test files to conftest only
-- Run `scripts/verify_quickstart.sh` on CI Linux agent
+- Run `scripts/sh/verify_quickstart.sh` on CI Linux agent
 - `strata/tiers/base.py` at 0% (abstract stub)
 
 ## Optional commit plan (not executed)

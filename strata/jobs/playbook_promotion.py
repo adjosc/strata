@@ -8,6 +8,8 @@ from pathlib import Path
 
 import yaml
 
+from strata.paths import DEFAULT_PLAYBOOKS_DIR
+
 
 def cluster_traces(
     traces: list[dict[str, object]],
@@ -63,7 +65,7 @@ def generate_playbook_yaml(cluster: list[dict[str, object]], index: int) -> dict
 
 def run(
     trace_dir: str = "data/traces",
-    output_dir: str = "playbooks/candidates",
+    output_dir: str = f"{DEFAULT_PLAYBOOKS_DIR}/candidates",
     min_cluster: int = 5,
 ) -> int:
     """Write candidate playbook YAML files for human review."""
@@ -89,7 +91,7 @@ def run(
     return len(clusters)
 
 
-def accept_candidate(candidate_path: str, playbooks_dir: str = "playbooks") -> Path:
+def accept_candidate(candidate_path: str, playbooks_dir: str = DEFAULT_PLAYBOOKS_DIR) -> Path:
     """Move an accepted candidate into the active playbooks directory."""
     source = Path(candidate_path)
     target = Path(playbooks_dir) / source.name

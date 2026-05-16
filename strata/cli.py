@@ -11,6 +11,7 @@ from typing import Any
 
 from strata.contracts import AgentRequest, AgentResponse
 from strata.factory import build_orchestrator
+from strata.paths import STRATA_CONFIG_PATH
 from strata.observability import configure_logging, get_active_spans
 from strata.tiers.llm_planner_base import AnthropicMessagesClient
 
@@ -97,7 +98,7 @@ async def run_interactive(
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="STRATA CLI")
-    parser.add_argument("--config", default="strata.yaml")
+    parser.add_argument("--config", default=STRATA_CONFIG_PATH)
     parser.add_argument("--mock-llm", action="store_true")
     parser.add_argument("--trace", action="store_true")
     parser.add_argument("--tenant-id", default=None)

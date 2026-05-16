@@ -11,7 +11,7 @@ export default function PlaybookCandidatesPage() {
         {candidates.map((c) => (
           <li key={c} className="rounded border border-strata-border p-2">
             <p className="font-mono">{c}</p>
-            <p className="text-slate-400">From promotion job — review YAML in playbooks/candidates/</p>
+            <p className="text-slate-400">From promotion job — review YAML in config/yaml/playbooks/candidates/</p>
             <Link href={`/admin/playbooks/${c}`} className="text-strata-accent">
               Edit & approve →
             </Link>

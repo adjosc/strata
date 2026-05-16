@@ -12,10 +12,11 @@ from pydantic import BaseModel
 from strata.api.types import JsonDict
 from strata.auth.deps import get_audit_logger, get_principal, require_editor
 from strata.auth.identity import Principal
+from strata.paths import STRATA_CONFIG_PATH, TENANTS_JSON_PATH
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
-TENANTS_PATH = Path("data/tenants.json")
+TENANTS_PATH = Path(TENANTS_JSON_PATH)
 
 
 class ConfigBody(BaseModel):
@@ -24,7 +25,7 @@ class ConfigBody(BaseModel):
 
 @router.get("/config")
 async def get_config_yaml(principal: Principal = Depends(get_principal)) -> JsonDict:
-    path = Path("strata.yaml")
+    path = Path(STRATA_CONFIG_PATH)
     content = path.read_text(encoding="utf-8") if path.exists() else ""
     return {"path": str(path), "content": content}
 
@@ -41,7 +42,7 @@ async def save_config_draft(
     get_audit_logger().log_principal(
         principal,
         "config_draft",
-        resource={"target": "strata.yaml"},
+        resource={"target": STRATA_CONFIG_PATH},
     )
     return {"status": "draft_saved"}
 
@@ -51,13 +52,13 @@ async def deploy_config(principal: Principal = Depends(require_editor)) -> JsonD
     draft = Path("data/api/config_draft.yaml")
     if not draft.exists():
         return {"status": "no_draft"}
-    target = Path("strata.yaml")
+    target = Path(STRATA_CONFIG_PATH)
     target.write_text(draft.read_text(encoding="utf-8"), encoding="utf-8")
     draft.unlink()
     get_audit_logger().log_principal(
         principal,
         "config_deploy",
-        resource={"target": "strata.yaml"},
+        resource={"target": STRATA_CONFIG_PATH},
     )
     return {"status": "deployed"}
 

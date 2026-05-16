@@ -2,7 +2,7 @@
 # Safe quickstart verification in a temporary git worktree (Prompt 41).
 set -euo pipefail
 
-REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 KEEP_TEMP=false
 REPORT="${REPO_ROOT}/docs/logs/QUICKSTART_VERIFICATION_REPORT.md"
 

@@ -8,6 +8,8 @@ from typing import Any
 import yaml
 from pydantic import BaseModel, Field
 
+from strata.paths import DEFAULT_PLAYBOOKS_DIR, DEFAULT_POLICY_PATH
+
 
 class TierModelConfig(BaseModel):
     model: str
@@ -17,8 +19,8 @@ class TierModelConfig(BaseModel):
 class StrataConfig(BaseModel):
     """Top-level configuration schema."""
 
-    safety_policy_path: str = "policies/default.yaml"
-    playbooks_dir: str = "playbooks"
+    safety_policy_path: str = DEFAULT_POLICY_PATH
+    playbooks_dir: str = DEFAULT_PLAYBOOKS_DIR
     fail_closed: bool = True
 
     tier_b_model: str = "claude-haiku-4-5"
@@ -104,7 +106,7 @@ class StrataConfig(BaseModel):
         if isinstance(tiers, dict):
             playbook = tiers.get("playbook", {})
             if isinstance(playbook, dict):
-                flat["playbooks_dir"] = playbook.get("directory", "playbooks")
+                flat["playbooks_dir"] = playbook.get("directory", DEFAULT_PLAYBOOKS_DIR)
             small = tiers.get("small_llm", {})
             if isinstance(small, dict):
                 flat["tier_b_model"] = small.get("model", "claude-haiku-4-5")

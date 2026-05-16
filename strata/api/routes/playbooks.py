@@ -11,10 +11,11 @@ from pydantic import BaseModel
 from strata.api.types import JsonDict
 from strata.auth.deps import get_audit_logger, get_principal, require_editor
 from strata.auth.identity import Principal
+from strata.paths import DEFAULT_PLAYBOOKS_DIR
 
 router = APIRouter(prefix="/api/playbooks", tags=["playbooks"])
 
-PLAYBOOK_DIR = Path("playbooks")
+PLAYBOOK_DIR = Path(DEFAULT_PLAYBOOKS_DIR)
 DRAFT_DIR = Path("data/api/playbook_drafts")
 
 

@@ -1,16 +1,16 @@
 # STRATA Configuration Reference
 
-Primary config file: **`strata.yaml`**. Loaded by `strata.config.load_config()`.
+Primary config file: **`config/yaml/strata.yaml`**. Loaded by `strata.config.load_config()`.
 
 ---
 
-## 1. `strata.yaml` top-level keys
+## 1. `config/yaml/strata.yaml` top-level keys
 
 ### `safety`
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| `policy_file` | string | `policies/default.yaml` | Safety policy path |
+| `policy_file` | string | `config/yaml/policies/default.yaml` | Safety policy path |
 | `fail_closed` | bool | `true` | Deny on engine error |
 
 ### `triage`
@@ -91,7 +91,7 @@ jobs:
 
 ---
 
-## 3. Policy files (`policies/*.yaml`)
+## 3. Policy files (`config/yaml/policies/*.yaml`)
 
 ```yaml
 constraints:
@@ -106,9 +106,9 @@ Loaded by `SafetyPolicy.from_yaml()`.
 
 ---
 
-## 4. Playbook files (`playbooks/*.yaml`)
+## 4. Playbook files (`config/yaml/playbooks/*.yaml`)
 
-YAML state machines: `name`, `triggers`, `states`, `initial_state`. See existing `playbooks/greeting.yaml`.
+YAML state machines: `name`, `triggers`, `states`, `initial_state`. See `config/yaml/playbooks/greeting.yaml`.
 
 ---
 
@@ -120,14 +120,14 @@ RBAC roles are defined in code (`strata/auth/authorization.py` `BUILTIN_ROLES`).
 
 ## 6. Per-tenant overrides
 
-`data/tenants.json` lists tenants for admin UI. Budget scopes use `tenant_id` on `AgentRequest` and budget tracker keys `tenant:{id}`.
+`config/json/tenants.json` lists tenants for admin UI. Budget scopes use `tenant_id` on `AgentRequest` and budget tracker keys `tenant:{id}`.
 
 ---
 
 ## Validation
 
 ```bash
-python -c "from strata.config import load_config; print(load_config('strata.yaml'))"
+python -c "from strata.config import load_config; from strata.paths import STRATA_CONFIG_PATH; print(load_config(STRATA_CONFIG_PATH))"
 ```
 
 Hot reload (API): `POST /api/admin/config/reload` after saving draft in admin UI.

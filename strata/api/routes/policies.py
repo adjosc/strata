@@ -10,11 +10,12 @@ from pydantic import BaseModel
 from strata.api.types import JsonDict
 from strata.auth.deps import get_audit_logger, get_principal, require_editor
 from strata.auth.identity import Principal
+from strata.paths import CONFIG_YAML_DIR
 from strata.safety.policy import SafetyPolicy
 
 router = APIRouter(prefix="/api/policies", tags=["policies"])
 
-POLICY_DIR = Path("policies")
+POLICY_DIR = Path(CONFIG_YAML_DIR) / "policies"
 DRAFT_DIR = Path("data/api/policy_drafts")
 
 

@@ -9,6 +9,7 @@ from fastapi import Query
 
 from strata.api.schemas import PaginatedResponse, PaginationMeta
 from strata.config import StrataConfig, load_config
+from strata.paths import STRATA_CONFIG_PATH
 from strata.factory import build_orchestrator
 from strata.jobs.queue import InMemoryQueue
 from strata.jobs.scheduler import JobScheduler, ScheduledJob
@@ -37,7 +38,7 @@ _resilience: ResilienceCoordinator | None = None
 def get_orchestrator() -> Orchestrator:
     global _orchestrator, _resilience
     if _orchestrator is None:
-        cfg = load_config("strata.yaml")
+        cfg = load_config("config/yaml/strata.yaml")
         raw = cfg.extra.get("resilience", {})
         _resilience = ResilienceCoordinator.from_config(raw if isinstance(raw, dict) else None)
         _orchestrator = build_orchestrator(config=cfg, resilience=_resilience)
@@ -63,21 +64,21 @@ def get_webhook_dispatcher() -> WebhookDispatcher:
 
 
 def get_config() -> StrataConfig:
-    return load_config("strata.yaml")
+    return load_config(STRATA_CONFIG_PATH)
 
 
 def get_trace_store() -> TraceStore:
-    cfg = load_config("strata.yaml")
+    cfg = load_config(STRATA_CONFIG_PATH)
     return TraceStore(cfg.trace_store_path)
 
 
 def get_model_registry() -> ModelRegistry:
-    cfg = load_config("strata.yaml")
+    cfg = load_config(STRATA_CONFIG_PATH)
     return ModelRegistry(cfg.triage_model_dir)
 
 
 def get_budget_tracker() -> BudgetTracker:
-    cfg = load_config("strata.yaml")
+    cfg = load_config(STRATA_CONFIG_PATH)
     return BudgetTracker(
         defaults={
             "daily_per_user": cfg.budget_daily_per_user,

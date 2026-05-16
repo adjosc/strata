@@ -10,6 +10,7 @@ from typing import Any
 import yaml
 
 from strata.config import StrataConfig, load_config
+from strata.paths import STRATA_CONFIG_PATH
 
 _listeners: list[Callable[[StrataConfig], None]] = []
 _lock = threading.Lock()
@@ -19,7 +20,7 @@ _current: StrataConfig | None = None
 def get_config() -> StrataConfig:
     global _current
     if _current is None:
-        _current = load_config("strata.yaml")
+        _current = load_config(STRATA_CONFIG_PATH)
     return _current
 
 
@@ -27,7 +28,7 @@ def register_listener(fn: Callable[[StrataConfig], None]) -> None:
     _listeners.append(fn)
 
 
-def reload_config(path: str = "strata.yaml") -> dict[str, Any]:
+def reload_config(path: str = STRATA_CONFIG_PATH) -> dict[str, Any]:
     """Validate and atomically swap in-memory config."""
     config_path = Path(path)
     raw: dict[str, Any] = {}

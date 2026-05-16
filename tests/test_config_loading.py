@@ -7,10 +7,11 @@ from pathlib import Path
 import yaml
 
 from strata.config import StrataConfig, load_config
+from strata.paths import DEFAULT_POLICY_PATH, STRATA_CONFIG_PATH
 
 
 def test_load_repo_config() -> None:
-    cfg = load_config("strata.yaml")
+    cfg = load_config(STRATA_CONFIG_PATH)
     assert isinstance(cfg, StrataConfig)
     assert cfg.safety_policy_path
 
@@ -20,7 +21,7 @@ def test_load_config_from_yaml(tmp_path: Path) -> None:
     path.write_text(
         yaml.dump(
             {
-                "safety": {"policy_file": "policies/default.yaml", "fail_closed": True},
+                "safety": {"policy_file": DEFAULT_POLICY_PATH, "fail_closed": True},
                 "tiers": {"small_llm": {"model": "custom-model", "max_steps": 3}},
                 "triage": {
                     "classifier_backend": "heuristic",

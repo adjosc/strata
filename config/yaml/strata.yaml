@@ -1,5 +1,5 @@
 safety:
-  policy_file: policies/default.yaml
+  policy_file: config/yaml/policies/default.yaml
   fail_closed: true
 
 triage:
@@ -36,7 +36,7 @@ memory:
 
 tiers:
   playbook:
-    directory: playbooks/
+    directory: config/yaml/playbooks/
   small_llm:
     model: claude-haiku-4-5
     max_steps: 5

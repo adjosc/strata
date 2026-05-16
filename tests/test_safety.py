@@ -144,5 +144,5 @@ async def test_response_pattern_denied() -> None:
 
 
 async def test_default_policy_file_loads() -> None:
-    policy = SafetyPolicy.from_yaml("policies/default.yaml")
+    policy = SafetyPolicy.from_yaml("config/yaml/policies/default.yaml")
     assert len(policy.constraints) >= 1

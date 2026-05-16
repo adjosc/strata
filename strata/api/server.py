@@ -30,6 +30,7 @@ from strata.api.schemas import HealthResponse, ReadinessResponse
 from strata.api.types import JsonDict
 from strata.auth.middleware import AuthMiddleware
 from strata.config import load_config
+from strata.paths import STRATA_CONFIG_PATH
 from strata.jobs.config_reload import reload_config as hot_reload_config
 
 app = FastAPI(
@@ -88,7 +89,7 @@ async def config_reload() -> JsonDict:
 @app.get("/readyz", response_model=ReadinessResponse)
 async def readyz() -> ReadinessResponse:
     checks: dict[str, str] = {}
-    cfg = load_config("strata.yaml")
+    cfg = load_config(STRATA_CONFIG_PATH)
     trace_path = Path(cfg.trace_store_path)
     checks["trace_store"] = "ok" if trace_path.parent.exists() else "missing_parent"
     checks["config"] = "ok"

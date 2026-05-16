@@ -11,7 +11,7 @@ export default function TenantsPage() {
     <section>
       <h3 className="mb-2 font-medium">Tenants</h3>
       {tenants.length === 0 ? (
-        <p className="text-sm text-slate-400">No tenants configured. Add entries to data/tenants.json.</p>
+        <p className="text-sm text-slate-400">No tenants configured. Add entries to config/json/tenants.json.</p>
       ) : (
         <ul>
           {tenants.map((t) => (

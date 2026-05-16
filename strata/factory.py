@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from strata.config import StrataConfig, load_config
+from strata.paths import STRATA_CONFIG_PATH
 from strata.memory.hierarchy import MemoryStack
 from strata.memory.l0_working import WorkingMemory
 from strata.memory.l1_conversation import ConversationBuffer
@@ -37,13 +38,13 @@ def build_l2_backend(config: StrataConfig) -> SemanticBackend:
 def build_orchestrator(
     *,
     config: StrataConfig | None = None,
-    config_path: str = "strata.yaml",
+    config_path: str | None = None,
     client: AnthropicMessagesClient | None = None,
     reflection: ReflectionEngine | None = None,
     resilience: ResilienceCoordinator | None = None,
 ) -> Orchestrator:
     """Construct orchestrator from configuration."""
-    cfg = config or load_config(config_path)
+    cfg = config or load_config(config_path or STRATA_CONFIG_PATH)
     registry = ToolRegistry()
     registry.register(EchoTool())
     registry.register(MockEmailTool())

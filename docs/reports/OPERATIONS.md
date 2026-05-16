@@ -67,19 +67,19 @@ See [monitoring-runbook.md](../logs/monitoring-runbook.md):
 1. Train: `python -m strata.training.triage train`
 2. Verify metrics in `models/triage/index.json`
 3. Promote via API: `POST /api/models/{name}/{version}/promote` (write key)
-4. Set `triage.classifier_backend: ml` or `hybrid` in `strata.yaml`
+4. Set `triage.classifier_backend: ml` or `hybrid` in `config/yaml/strata.yaml`
 5. Run eval: `python -m strata.eval run`
 
 ### Update a safety policy
 
 1. Admin UI → Policies → edit YAML draft
-2. Approve → deploy (writes `policies/{name}.yaml`)
+2. Approve → deploy (writes `config/yaml/policies/{name}.yaml`)
 3. Reload not required; engine reads on next request
 
 ### Promote a playbook
 
-1. Review candidates in `playbooks/candidates/` or admin UI
-2. `python -m strata.cli playbooks/candidates/foo.yaml` (path with `.yaml`)
+1. Review candidates in `config/yaml/playbooks/candidates/` or admin UI
+2. `python -m strata.cli config/yaml/playbooks/candidates/foo.yaml` (path with `.yaml`)
 3. Or API draft/approve flow
 
 ### Rotate API keys
@@ -114,7 +114,7 @@ See [monitoring-runbook.md](../logs/monitoring-runbook.md):
 
 - **Model**: promote previous version in registry
 - **Policy/playbook**: restore YAML from git
-- **Config**: revert `strata.yaml`, `POST /api/admin/config/reload`
+- **Config**: revert `config/yaml/strata.yaml`, `POST /api/admin/config/reload`
 
 ---
 

@@ -58,7 +58,7 @@ Deep design: [architecture.md](architecture.md)
 |---------|--------|
 | Tiered orchestrator + escalation | `strata/orchestrator.py`, `strata/orchestrator_stream.py` |
 | Heuristic / ML / hybrid triage | `strata/tiers/triage_factory.py`, `strata/training/triage/` |
-| Playbooks (YAML FSM) | `strata/tiers/tier_a_playbook.py`, `playbooks/` |
+| Playbooks (YAML FSM) | `strata/tiers/tier_a_playbook.py`, `config/yaml/playbooks/` |
 | LLM planners (B/C/D) | `strata/tiers/tier_b_small.py`, `tier_c_full.py`, `tier_d_reasoning.py` |
 | Memory hierarchy | `strata/memory/` |
 | Safety policies | `strata/safety/` |
@@ -169,7 +169,7 @@ async def stream():
 
 ```bash
 python -m strata.cli --mock-llm --trace    # interactive + JSON trace
-python -m strata.cli --config strata.yaml  # custom config
+python -m strata.cli --config config/yaml/strata.yaml  # custom config
 ```
 
 ### REST API
@@ -198,7 +198,7 @@ See [docs/reports/EVAL_BASELINE_REPORT.md](docs/reports/EVAL_BASELINE_REPORT.md)
 
 ## Configuration
 
-Primary file: `strata.yaml`. Full reference: [docs/reports/CONFIGURATION.md](docs/reports/CONFIGURATION.md).
+Primary file: `config/yaml/strata.yaml`. Full reference: [docs/reports/CONFIGURATION.md](docs/reports/CONFIGURATION.md).
 
 Environment variables:
 
@@ -213,31 +213,41 @@ Environment variables:
 ## Project structure
 
 ```
+README.md         # This file
+architecture.md   # System design
+prompts.md        # Agent implementation prompts
 strata/           # Python package
-  tiers/          # Ingress, triage, planners
-  memory/         # L0-L3 memory
-  safety/         # Policy engine
-  monitoring/     # Drift, quality, shadow, cost/SLO
-  api/            # FastAPI dashboard
-  auth/           # RBAC, audit
-  jobs/           # Queue, scheduler, webhooks
-  resilience/     # Circuit breakers, retries
-  streaming/      # SSE event types
 tests/            # pytest suite
-ui/               # Next.js operator console
+ui/               # Next.js operator console (TypeScript)
 eval-data/        # Golden eval datasets
-playbooks/        # YAML playbooks
-policies/         # Safety policies
-docs/             # [reports/](docs/reports/), [logs/](docs/logs/) — see [docs/README.md](docs/README.md)
+config/
+  yaml/           # strata.yaml, policies/, playbooks/
+  json/           # Static config (e.g. tenants.json)
+scripts/
+  sh/             # check_types, check_coverage, verify_quickstart
+  ps1/            # Windows quickstart helper
+  *.py            # Training and eval utilities
+logs/             # Application log output (*.log gitignored)
+docs/
+  reports/        # Audits, operations, configuration reference
+  logs/           # CHANGELOG, runbooks
+data/             # Runtime state (auth, monitoring, traces)
 ```
+
+### Documentation
+
+| Location | Contents |
+|----------|----------|
+| [docs/reports/](docs/reports/) | REPO_AUDIT, OPERATIONS, CONFIGURATION, TECH_DEBT, release/hardening reports |
+| [docs/logs/](docs/logs/) | [CHANGELOG](docs/logs/CHANGELOG.md), [monitoring runbook](docs/logs/monitoring-runbook.md) |
 
 ---
 
 ## Operations
 
-See [OPERATIONS.md](OPERATIONS.md) for deployment, monitoring, incident response, and common tasks.
+See [docs/reports/OPERATIONS.md](docs/reports/OPERATIONS.md) for deployment, monitoring, incident response, and common tasks.
 
-Monitoring runbook: [docs/monitoring-runbook.md](docs/monitoring-runbook.md)
+Monitoring runbook: [docs/logs/monitoring-runbook.md](docs/logs/monitoring-runbook.md)
 
 ---
 
@@ -248,20 +258,21 @@ pytest                                    # full suite
 pytest --cov=strata --cov-report=term-missing
 pytest tests/chaos/                       # chaos / resilience
 ruff check .
-mypy strata/                              # or: scripts/check_types.sh
+mypy strata/                              # or: scripts/sh/check_types.sh
 cd ui && npm run typecheck && npm run build
 ```
 
 ### Quickstart verification (optional)
 
 ```bash
-bash scripts/verify_quickstart.sh
+bash scripts/sh/verify_quickstart.sh
 ```
 
-On Windows without bash, use PowerShell equivalent for CLI input:
+On Windows without bash:
 
 ```powershell
-"Hello!" | python -m strata.cli --mock-llm
+.\scripts\ps1\verify_quickstart.ps1
+# or: "Hello!" | python -m strata.cli --mock-llm
 ```
 
 Pre-commit hooks are not configured; run the above manually or in CI.
