@@ -7,6 +7,12 @@ triage:
   model_dir: models/triage
   embed_model: sentence-transformers/all-MiniLM-L6-v2
 
+training:
+  model_root: models
+  default_text_encoder: sentence-transformers/all-MiniLM-L6-v2
+  file_bundle:
+    max_file_bytes: 5000000
+
 distillation:
   enabled: false
   trace_dir: data/traces

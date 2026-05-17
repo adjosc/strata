@@ -10,6 +10,7 @@ from strata.tiers.tier_1_triage import (
     TriageRouter,
 )
 from strata.training.triage.complexity import MLComplexityEstimator
+from strata.training.core.encoders.loader import build_features_from_artifact
 from strata.training.triage.features import FeatureExtractor
 from strata.training.triage.hybrid import HybridClassifier
 from strata.training.triage.intent import MLIntentClassifier
@@ -41,21 +42,27 @@ def build_triage_router(config: StrataConfig) -> TriageRouter:
 
     try:
         _, intent_art = registry.load("intent")
-        ml_intent = MLIntentClassifier(feature_extractor=features, artifact=intent_art)
+        intent_features = build_features_from_artifact(intent_art, default_embed_model=config.triage_embed_model)
+        ml_intent = MLIntentClassifier(feature_extractor=intent_features, artifact=intent_art)  # type: ignore[arg-type]
         intent_clf = ml_intent
     except FileNotFoundError:
         pass
 
     try:
         _, complexity_art = registry.load("complexity")
-        ml_complexity = MLComplexityEstimator(feature_extractor=features, artifact=complexity_art)
+        complexity_features = build_features_from_artifact(
+            complexity_art,
+            default_embed_model=config.triage_embed_model,
+        )
+        ml_complexity = MLComplexityEstimator(feature_extractor=complexity_features, artifact=complexity_art)  # type: ignore[arg-type]
         complexity_clf = ml_complexity
     except FileNotFoundError:
         pass
 
     try:
         _, risk_art = registry.load("risk")
-        ml_risk = MLRiskClassifier(feature_extractor=features, artifact=risk_art)
+        risk_features = build_features_from_artifact(risk_art, default_embed_model=config.triage_embed_model)
+        ml_risk = MLRiskClassifier(feature_extractor=risk_features, artifact=risk_art)  # type: ignore[arg-type]
         risk_clf = ml_risk
     except FileNotFoundError:
         pass

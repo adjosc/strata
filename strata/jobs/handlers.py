@@ -16,11 +16,27 @@ from strata.jobs.types import JobResult
 from strata.training.distillation.collector import TraceCollector
 from strata.training.distillation.formatter import TrainingFormatter
 from strata.training.distillation.trainer import LoRATrainer, PromptDistillationTrainer
+from strata.training.core.contracts import TrainingJobSpec
+from strata.training.core.pipeline import TrainingPipeline, run_training_job
 from strata.training.triage.train import run_triage_training
+
+
+class TrainingRunHandler:
+    async def handle(self, payload: dict[str, Any]) -> JobResult:
+        spec_data = payload.get("spec", payload)
+        spec = TrainingJobSpec.model_validate(spec_data)
+
+        def _run() -> dict[str, Any]:
+            return run_training_job(spec).to_dict()
+
+        return JobResult(status="completed", result=await asyncio.to_thread(_run))
 
 
 class TriageTrainingHandler:
     async def handle(self, payload: dict[str, Any]) -> JobResult:
+        if "spec" in payload:
+            return await TrainingRunHandler().handle(payload)
+
         target = payload.get("target", "all")
         data_paths = payload.get("data_paths", ["eval-data/training/triage_bootstrap.jsonl"])
         output = payload.get("output", "models/triage")

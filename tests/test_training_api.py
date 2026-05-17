@@ -78,6 +78,35 @@ async def test_training_triage_handler(tmp_path: Path, monkeypatch: pytest.Monke
     assert result["status"] == "completed"
 
 
+def test_training_validate_and_jobs(tmp_path: Path) -> None:
+    csv_path = Path(__file__).parent / "fixtures" / "triage_sample.csv"
+    body = {
+        "family": "triage",
+        "model_name": "all",
+        "data_sources": [
+            {
+                "type": "csv",
+                "path": str(csv_path),
+                "column_map": {"text": "text", "intent": "intent"},
+            },
+        ],
+        "version": "v-test",
+        "feedback_path": None,
+    }
+    with TestClient(app) as client:
+        adapters = client.get("/api/training/adapters", headers=WRITE_HEADERS)
+        assert adapters.status_code == 200
+        assert any(a["type"] == "csv" for a in adapters.json()["adapters"])
+
+        validate = client.post("/api/training/validate", headers=WRITE_HEADERS, json=body)
+        assert validate.status_code == 200
+        assert validate.json()["sample_count"] == 8
+
+        job = client.post("/api/training/jobs", headers=WRITE_HEADERS, json=body)
+        assert job.status_code == 200
+        assert "job_id" in job.json()
+
+
 def test_training_triage_enqueue(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     model_dir = tmp_path / "models"
 
@@ -106,12 +135,13 @@ def test_training_triage_enqueue(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 
 
 def test_model_metrics_endpoint(tmp_path: Path) -> None:
-    from strata.api.deps import get_model_registry
-    from strata.training.triage.registry import ModelMetadata, ModelRegistry
+    from strata.api.deps import get_unified_registry
+    from strata.training.core.registry import UnifiedModelMetadata, UnifiedModelRegistry
 
-    reg = ModelRegistry(tmp_path / "models")
+    reg = UnifiedModelRegistry(tmp_path / "models")
     reg.register(
-        ModelMetadata(
+        UnifiedModelMetadata(
+            family="triage",
             name="intent",
             version="v1",
             training_data_hash="abc",
@@ -119,10 +149,10 @@ def test_model_metrics_endpoint(tmp_path: Path) -> None:
         ),
         {"model": "stub"},
     )
-    app.dependency_overrides[get_model_registry] = lambda: reg
+    app.dependency_overrides[get_unified_registry] = lambda: reg
     try:
         with TestClient(app) as client:
-            resp = client.get("/api/models/intent/v1/metrics")
+            resp = client.get("/api/models/intent/v1/metrics?family=triage")
             assert resp.status_code == 200
             assert resp.json()["metrics"]["accuracy"] == 0.9
     finally:

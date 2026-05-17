@@ -48,6 +48,10 @@ class StrataConfig(BaseModel):
     triage_model_dir: str = "models/triage"
     triage_embed_model: str = "sentence-transformers/all-MiniLM-L6-v2"
 
+    training_model_root: str = "models"
+    training_default_text_encoder: str = "sentence-transformers/all-MiniLM-L6-v2"
+    training_file_max_bytes: int = 5_000_000
+
     distillation_enabled: bool = False
     distillation_trace_dir: str = "data/traces"
     distillation_min_corpus_size: int = 1000
@@ -129,6 +133,16 @@ class StrataConfig(BaseModel):
             flat["triage_classifier_backend"] = triage.get("classifier_backend", "heuristic")
             flat["triage_model_dir"] = triage.get("model_dir", "models/triage")
             flat["triage_embed_model"] = triage.get("embed_model", flat.get("triage_embed_model"))
+        training = raw.get("training", {})
+        if isinstance(training, dict):
+            flat["training_model_root"] = training.get("model_root", "models")
+            flat["training_default_text_encoder"] = training.get(
+                "default_text_encoder",
+                flat.get("triage_embed_model", "sentence-transformers/all-MiniLM-L6-v2"),
+            )
+            file_bundle = training.get("file_bundle", {})
+            if isinstance(file_bundle, dict):
+                flat["training_file_max_bytes"] = file_bundle.get("max_file_bytes", 5_000_000)
         distillation = raw.get("distillation", {})
         if isinstance(distillation, dict):
             flat["distillation_enabled"] = distillation.get("enabled", False)

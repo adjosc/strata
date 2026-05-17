@@ -7,7 +7,10 @@ import asyncio
 import hashlib
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
+
+if TYPE_CHECKING:
+    from strata.training.core.contracts import DataSourceSpec
 
 from strata.training.triage.complexity import MLComplexityEstimator
 from strata.training.triage.data import (
@@ -222,31 +225,30 @@ def run_triage_training(
     version: str = "v1",
     feedback: str | None = "data/router_feedback.jsonl",
     promote: bool = True,
+    data_sources: list[Any] | None = None,
 ) -> TrainingRunResult:
-    """Programmatic entrypoint for CLI, jobs, and Colab."""
-    paths = list(data_paths or ["eval-data/training/triage_bootstrap.jsonl"])
-    examples = _load_examples(paths, feedback)
-    result = TrainingRunResult(target=target, version=version, output=output)
+    """Programmatic entrypoint for CLI, jobs, and Colab (delegates to TrainingPipeline)."""
+    from strata.training.core.pipeline import TrainingPipeline, spec_from_legacy_triage
 
-    if target == "all":
-        result.models = train_all(paths, output, version, feedback, promote=promote)
-        result.promoted = list(result.models.keys()) if promote else []
-    elif target == "intent":
-        result.models["intent"] = train_intent(examples, output, version, paths, promote=promote)
-        if promote:
-            result.promoted.append("intent")
-    elif target == "complexity":
-        result.models["complexity"] = train_complexity(examples, output, version, paths, promote=promote)
-        if promote:
-            result.promoted.append("complexity")
-    elif target == "risk":
-        result.models["risk"] = train_risk(examples, output, version, paths, promote=promote)
-        if promote:
-            result.promoted.append("risk")
-    else:
-        msg = f"Unknown target: {target}"
-        raise ValueError(msg)
-    return result
+    paths = list(data_paths or ["eval-data/training/triage_bootstrap.jsonl"])
+    spec = spec_from_legacy_triage(
+        target=target,
+        data_paths=paths,
+        output=output,
+        version=version,
+        feedback=feedback,
+        promote=promote,
+    )
+    if data_sources:
+        spec.data_sources = data_sources
+    pipeline_result = TrainingPipeline().run(spec)
+    return TrainingRunResult(
+        target=target,
+        version=version,
+        output=output,
+        models={k: {"metrics": v} if isinstance(v, dict) else {"metrics": v} for k, v in pipeline_result.metrics.items()},
+        promoted=pipeline_result.promoted,
+    )
 
 
 def main(argv: list[str] | None = None) -> None:

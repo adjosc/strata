@@ -44,10 +44,12 @@ def build_default_registry() -> JobRegistry:
         DistillationTrainHandler,
         EvalContinuousHandler,
         RouterRetrainHandler,
+        TrainingRunHandler,
         TriageTrainingHandler,
     )
 
     reg = JobRegistry()
+    reg.register("training.run", TrainingRunHandler())
     reg.register("training.triage", TriageTrainingHandler())
     reg.register("router.retrain", RouterRetrainHandler())
     reg.register("distillation.collect", DistillationCollectHandler())

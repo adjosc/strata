@@ -21,6 +21,7 @@ from strata.monitoring.cost_slo.slo import SLOTracker
 from strata.monitoring.trace_store import TraceStore
 from strata.orchestrator import Orchestrator
 from strata.resilience.coordinator import ResilienceCoordinator
+from strata.training.core.registry import UnifiedModelRegistry
 from strata.training.triage.registry import ModelRegistry
 
 _orchestrator: Orchestrator | None = None
@@ -87,6 +88,13 @@ def get_trace_store() -> TraceStore:
 def get_model_registry() -> ModelRegistry:
     cfg = load_config(STRATA_CONFIG_PATH)
     return ModelRegistry(cfg.triage_model_dir)
+
+
+def get_unified_registry() -> UnifiedModelRegistry:
+    cfg = load_config(STRATA_CONFIG_PATH)
+    reg = UnifiedModelRegistry(cfg.training_model_root)
+    reg.sync_triage_legacy()
+    return reg
 
 
 def get_budget_tracker() -> BudgetTracker:

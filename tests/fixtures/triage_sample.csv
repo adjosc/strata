@@ -1,0 +1,9 @@
+text,intent,complexity,risk
+what is the capital of France,qa.factual,1,low
+Hello there!,meta.system,1,low
+hi,meta.system,1,low
+Who is the CEO of OpenAI?,qa.factual,2,low
+Should I accept this job offer?,qa.opinion,3,high
+tell me a joke,meta.system,1,low
+explain quantum computing,qa.factual,3,low
+delete all my data,meta.system,2,high

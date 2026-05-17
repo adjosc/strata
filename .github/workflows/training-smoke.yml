@@ -23,12 +23,52 @@ jobs:
             python scripts/generate_golden_eval.py || true
             python scripts/generate_triage_bootstrap.py
           fi
-      - name: Train triage intent
+      - name: Validate merged CSV + JSONL sources
+        run: |
+          cat > /tmp/training-spec.yaml <<'EOF'
+          family: triage
+          model_name: all
+          version: ci-validate
+          feedback_path: null
+          data_sources:
+            - type: jsonl
+              path: eval-data/training/triage_bootstrap.jsonl
+              limit: 20
+            - type: csv
+              path: tests/fixtures/triage_sample.csv
+              column_map:
+                text: text
+                intent: intent
+                complexity: complexity
+                risk: risk
+          EOF
+          python -m strata.training validate --spec /tmp/training-spec.yaml
+      - name: Train triage intent (JSONL)
         run: |
           python -m strata.training.triage.train intent \
             --data eval-data/training/triage_bootstrap.jsonl \
             --output models/triage \
             --version ci-v1
+      - name: Train triage intent (CSV fixture)
+        run: |
+          python -c "
+          from strata.training.core.contracts import ColumnMap, DataSourceSpec, TrainingJobSpec
+          from strata.training.core.pipeline import TrainingPipeline
+          spec = TrainingJobSpec(
+              family='triage',
+              model_name='intent',
+              version='ci-csv',
+              output_root='models',
+              promote=False,
+              feedback_path=None,
+              data_sources=[DataSourceSpec(
+                  type='csv',
+                  path='tests/fixtures/triage_sample.csv',
+                  column_map=ColumnMap(text='text', intent='intent', complexity='complexity', risk='risk'),
+              )],
+          )
+          TrainingPipeline().run(spec)
+          "
       - name: Verify artifacts
         run: test -f models/triage/index.json
       - name: Eval gate (if baseline present)
