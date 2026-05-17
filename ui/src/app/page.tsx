@@ -9,6 +9,12 @@ import { TierBadge } from "@/components/TierBadge";
 export default function DashboardPage() {
   const { data: summary } = useQuery({ queryKey: ["summary"], queryFn: () => api.summary("24h") });
   const { data: slo } = useQuery({ queryKey: ["slo"], queryFn: () => api.slo() });
+  const { data: models } = useQuery({ queryKey: ["models"], queryFn: () => api.models() });
+  const { data: evalRuns } = useQuery({ queryKey: ["eval-runs"], queryFn: () => api.evalRuns() });
+  const latestEval = evalRuns?.runs?.[0];
+  const productionModels = Object.entries(models?.models ?? {}).flatMap(([head, versions]) =>
+    versions.filter((v) => v.production).map((v) => ({ head, version: v.version, metrics: v.metrics })),
+  );
   return (
     <section className="space-y-6">
       <h2 className="text-xl font-semibold">Dashboard</h2>
@@ -44,6 +50,27 @@ export default function DashboardPage() {
         </Card>
       )}
       <Card>
+        <h3 className="mb-2 font-medium">Model quality</h3>
+        {productionModels.length > 0 ? (
+          <ul className="text-sm">
+            {productionModels.map((m) => (
+              <li key={`${m.head}-${m.version}`}>
+                {m.head} {m.version}
+                {m.metrics?.accuracy != null && ` — acc ${(m.metrics.accuracy * 100).toFixed(1)}%`}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-slate-400">No production ML models. Train via Admin → Models.</p>
+        )}
+        {latestEval?.aggregated != null && typeof latestEval.aggregated === "object" ? (
+          <p className="mt-2 text-xs text-slate-500">
+            Latest eval routing accuracy:{" "}
+            {Number((latestEval.aggregated as Record<string, number>).routing_accuracy ?? 0).toFixed(3)}
+          </p>
+        ) : null}
+      </Card>
+      <Card>
         <h3 className="mb-2 font-medium">SLO status</h3>
         <ul className="grid gap-2 sm:grid-cols-2">
           {(slo?.slos ?? []).map((s) => (
@@ -57,9 +84,10 @@ export default function DashboardPage() {
         </ul>
       </Card>
       <p className="flex flex-wrap gap-3 text-sm">
+        <Link href="/app">User app →</Link>
+        <Link href="/performance">Performance →</Link>
         <Link href="/traces">Traces →</Link>
-        <Link href="/live">Live →</Link>
-        <Link href="/admin">Admin →</Link>
+        <Link href="/admin/models">Models →</Link>
       </p>
     </section>
   );

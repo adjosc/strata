@@ -1,0 +1,43 @@
+name: training-smoke
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  train-and-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install package
+        run: pip install -e ".[dev,api]"
+      - name: Bootstrap training data
+        run: |
+          if [ ! -f eval-data/training/triage_bootstrap.jsonl ]; then
+            python scripts/generate_golden_eval.py || true
+            python scripts/generate_triage_bootstrap.py
+          fi
+      - name: Train triage intent
+        run: |
+          python -m strata.training.triage.train intent \
+            --data eval-data/training/triage_bootstrap.jsonl \
+            --output models/triage \
+            --version ci-v1
+      - name: Verify artifacts
+        run: test -f models/triage/index.json
+      - name: Eval gate (if baseline present)
+        run: |
+          if [ -f eval-data/baselines/baseline-golden-dev.json ]; then
+            python -m strata.eval gate \
+              --dataset eval-data/golden/ \
+              --baseline eval-data/baselines/baseline-golden-dev.json
+          else
+            python -m strata.eval run --dataset eval-data/golden/ --output /tmp/report.json
+            echo "No committed baseline; smoke run only"
+          fi

@@ -18,6 +18,13 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+train = [
+    "transformers>=4.40",
+    "peft>=0.10",
+    "datasets>=2.18",
+    "torch>=2.2",
+    "accelerate>=0.28",
+]
 api = [
     "fastapi>=0.115",
     "uvicorn[standard]>=0.30",

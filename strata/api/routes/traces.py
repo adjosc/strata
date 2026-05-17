@@ -10,7 +10,7 @@ from strata.api.deps import ListParams, get_trace_store, paginate
 from strata.api.schemas import TraceDetail, TraceSummary
 from strata.api.types import JsonDict
 from strata.auth.deps import get_principal
-from strata.auth.identity import Principal
+from strata.auth.identity import Principal, PrincipalType, Role
 from strata.monitoring.trace_store import TraceStore
 
 router = APIRouter(prefix="/api/traces", tags=["traces"])
@@ -38,6 +38,15 @@ async def list_traces(
     store: TraceStore = Depends(get_trace_store),
 ) -> JsonDict:
     rows = store.read_all()
+    restricted_user = (
+        principal.type == PrincipalType.USER
+        and not principal.has_role(Role.EDITOR)
+        and not principal.has_role(Role.APPROVER)
+        and not principal.has_role(Role.ADMIN)
+        and not principal.has_role(Role.SUPER_ADMIN)
+    )
+    if restricted_user:
+        rows = [r for r in rows if str(r.get("user_id", "")) == principal.id]
     summaries = [_to_summary(r).model_dump() for r in rows]
     return paginate(
         summaries,

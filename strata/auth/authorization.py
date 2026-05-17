@@ -40,6 +40,11 @@ BUILTIN_ROLES: dict[Role, set[str]] = {
         "tenants:admin",
         "webhooks:write",
         "audit:read",
+        "models:promote",
+        "jobs:write",
+        "policies:approve",
+        "playbooks:approve",
+        "config:deploy",
     },
     Role.SUPER_ADMIN: {"*"},
 }

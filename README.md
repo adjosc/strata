@@ -172,6 +172,19 @@ python -m strata.cli --mock-llm --trace    # interactive + JSON trace
 python -m strata.cli --config config/yaml/strata.yaml  # custom config
 ```
 
+### User dashboard (chat)
+
+With API + UI running, open `http://localhost:3000/app` for a streaming chat interface. Operator metrics remain at `/` and `/performance`.
+
+### Training (local or Colab)
+
+```bash
+bash scripts/sh/train_all.sh
+# or: python -m strata.training.triage.train all
+```
+
+Colab: see [docs/reports/COLAB_TRAINING.md](docs/reports/COLAB_TRAINING.md) and `notebooks/colab_train_triage.ipynb`.
+
 ### REST API
 
 ```bash

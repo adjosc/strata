@@ -26,6 +26,26 @@ async def get_metrics(
     return {"metrics": _registry.prometheus_text().splitlines()[:200]}
 
 
+@router.get("/timeseries")
+async def metrics_timeseries(
+    window: str = Query("7d"),
+    bucket: str = Query("1h"),
+    principal: Principal = Depends(get_principal),
+    store: TraceStore = Depends(get_trace_store),
+) -> JsonDict:
+    try:
+        delta = TraceStore.parse_window(window)
+    except ValueError:
+        delta = timedelta(days=7)
+    try:
+        bucket_delta = TraceStore.parse_window(bucket)
+    except ValueError:
+        bucket_delta = timedelta(hours=1)
+    end = datetime.now(UTC)
+    series = store.query_timeseries(window=delta, end=end, bucket=bucket_delta)
+    return {"window": window, "bucket": bucket, "series": series}
+
+
 @router.get("/summary")
 async def dashboard_summary(
     window: str = Query("24h"),

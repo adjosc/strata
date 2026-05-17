@@ -66,6 +66,54 @@ class TraceStore:
                 result.append(row)
         return result
 
+    def query_timeseries(
+        self,
+        *,
+        window: timedelta,
+        end: datetime | None = None,
+        bucket: timedelta,
+    ) -> list[dict[str, Any]]:
+        """Aggregate traces into time buckets for dashboard charts."""
+        end_time = end or datetime.now(UTC)
+        start_time = end_time - window
+        if bucket.total_seconds() <= 0:
+            raise ValueError("bucket must be positive")
+        buckets: dict[datetime, list[dict[str, Any]]] = {}
+        for row in self.read_all():
+            ts = _parse_ts(row.get("timestamp"))
+            if ts is None or ts < start_time or ts > end_time:
+                continue
+            epoch = int((ts - start_time).total_seconds() // bucket.total_seconds())
+            bucket_start = start_time + timedelta(seconds=epoch * bucket.total_seconds())
+            buckets.setdefault(bucket_start, []).append(row)
+
+        series: list[dict[str, Any]] = []
+        cursor = start_time
+        while cursor <= end_time:
+            rows = buckets.get(cursor, [])
+            latencies = [float(r.get("latency_ms", 0)) for r in rows if r.get("latency_ms")]
+            latencies_sorted = sorted(latencies)
+            p50 = latencies_sorted[len(latencies_sorted) // 2] if latencies_sorted else 0.0
+            p95 = latencies_sorted[int(len(latencies_sorted) * 0.95)] if latencies_sorted else 0.0
+            tier_dist: dict[str, int] = {}
+            for r in rows:
+                tier = str(r.get("tier_used", "unknown"))
+                tier_dist[tier] = tier_dist.get(tier, 0) + 1
+            series.append(
+                {
+                    "ts": cursor.isoformat(),
+                    "request_count": len(rows),
+                    "avg_latency_ms": round(sum(latencies) / len(latencies), 2) if latencies else 0.0,
+                    "latency_ms_p50": round(p50, 2),
+                    "latency_ms_p95": round(p95, 2),
+                    "error_rate": sum(1 for r in rows if r.get("outcome") == "error") / max(len(rows), 1),
+                    "cost_dollars": round(sum(float(r.get("cost_dollars", 0)) for r in rows), 4),
+                    "tier_distribution": tier_dist,
+                },
+            )
+            cursor += bucket
+        return series
+
     @staticmethod
     def parse_window(window: str) -> timedelta:
         """Parse window strings like 1h, 7d, 30d."""

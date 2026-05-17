@@ -22,3 +22,4 @@
 {"request_content":"hi","predicted_tier":3,"actual_terminal_tier":4,"outcome":"failure","trace_id":"f21ec9d9-ab1f-425f-9f77-78a1c7e40d08"}
 {"request_content":"hi","predicted_tier":3,"actual_terminal_tier":4,"outcome":"failure","trace_id":"3ea07b60-4f95-44f3-9a66-e5ca552a7520"}
 {"request_content":"hi","predicted_tier":3,"actual_terminal_tier":4,"outcome":"failure","trace_id":"f57b4ae7-cdfb-4b83-b367-53c99e5dd74d"}
+{"request_content":"hi","predicted_tier":3,"actual_terminal_tier":4,"outcome":"failure","trace_id":"8e5fc4cb-0ad7-48ce-bb5b-351246218ceb"}

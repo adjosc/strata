@@ -1,0 +1,21 @@
+{
+  "description": "Required files after downloading Colab triage training artifacts into the repo",
+  "root": "models/triage",
+  "required_files": [
+    "models/triage/index.json",
+    "models/triage/intent/{version}/model.json",
+    "models/triage/intent/{version}/metadata.json"
+  ],
+  "optional_files": [
+    "models/triage/complexity/{version}/model.json",
+    "models/triage/complexity/{version}/metadata.json",
+    "models/triage/risk/{version}/model.json",
+    "models/triage/risk/{version}/metadata.json"
+  ],
+  "config_snippet": {
+    "triage": {
+      "classifier_backend": "ml",
+      "model_dir": "models/triage"
+    }
+  }
+}

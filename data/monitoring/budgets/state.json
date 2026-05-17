@@ -2,7 +2,7 @@
   "user:test-user": {
     "key": "user:test-user",
     "spent": 0.0,
-    "window_start": "2026-05-16T17:03:21.384234+00:00",
+    "window_start": "2026-05-17T14:47:04.789922+00:00",
     "audit_log": []
   },
   "tier:SMALL_LLM": {
@@ -37,8 +37,8 @@
   },
   "user:block-user": {
     "key": "user:block-user",
-    "spent": 0.17,
-    "window_start": "2026-05-16T17:03:22.249595+00:00",
+    "spent": 0.01,
+    "window_start": "2026-05-17T14:47:04.749155+00:00",
     "audit_log": []
   }
 }

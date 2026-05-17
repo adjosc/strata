@@ -12,7 +12,9 @@ from strata.config import StrataConfig, load_config
 from strata.paths import STRATA_CONFIG_PATH
 from strata.factory import build_orchestrator
 from strata.jobs.queue import InMemoryQueue
+from strata.jobs.registry import JobRegistry, build_default_registry
 from strata.jobs.scheduler import JobScheduler, ScheduledJob
+from strata.jobs.worker import JobWorker
 from strata.jobs.webhooks import WebhookDispatcher
 from strata.monitoring.cost_slo.budgets import BudgetTracker
 from strata.monitoring.cost_slo.slo import SLOTracker
@@ -23,6 +25,8 @@ from strata.training.triage.registry import ModelRegistry
 
 _orchestrator: Orchestrator | None = None
 _job_queue = InMemoryQueue()
+_job_registry = build_default_registry()
+_job_worker = JobWorker(queue=_job_queue, registry=_job_registry, concurrency=2)
 _scheduler = JobScheduler(
     queue=_job_queue,
     schedules=[
@@ -53,6 +57,14 @@ def get_resilience() -> ResilienceCoordinator:
 
 def get_job_queue() -> InMemoryQueue:
     return _job_queue
+
+
+def get_job_registry() -> JobRegistry:
+    return _job_registry
+
+
+def get_job_worker() -> JobWorker:
+    return _job_worker
 
 
 def get_scheduler() -> JobScheduler:

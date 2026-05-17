@@ -121,3 +121,25 @@ See [monitoring-runbook.md](../logs/monitoring-runbook.md):
 ## 5. Capacity planning
 
 See [architecture.md](../../architecture.md) section 15. Scale bulkheads (`resilience.bulkheads`) and worker concurrency (`jobs.workers`) with measured queue depth from `/api/jobs`.
+
+---
+
+## 6. Training pipeline (CI and Colab)
+
+### Local / CI smoke
+
+```bash
+bash scripts/sh/train_all.sh
+```
+
+GitHub Actions workflow `training-smoke.yml` runs intent training and verifies `models/triage/index.json` on every PR.
+
+### Colab
+
+See [COLAB_TRAINING.md](COLAB_TRAINING.md). Artifact manifest: `tests/fixtures/colab_artifact_manifest.json`.
+
+### API-triggered training
+
+`POST /api/training/triage` (editor+) enqueues `training.triage` on the in-process `JobWorker` (started with the API lifespan). Poll `GET /api/training/jobs/{job_id}`.
+
+After training, set `triage.classifier_backend: ml` and reload config.

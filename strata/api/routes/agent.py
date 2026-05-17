@@ -48,7 +48,7 @@ async def stream_agent(
 
     agent_request = AgentRequest(
         content=body.content,
-        user_id=body.user_id,
+        user_id=body.user_id or (principal.id if principal.type.value == "user" else None),
         tenant_id=body.tenant_id or principal.tenant_id,
         session_id=body.session_id,
         metadata=body.metadata,

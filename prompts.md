@@ -4238,6 +4238,23 @@ Acceptance criteria:
 
 ---
 
+## Part IX — Training, performance UI, Colab (Prompts 43–50)
+
+**Status:** Implemented (2026-05-17). Delivers Colab notebooks, unified training CLI, training/eval APIs, admin models UI, performance dashboard, user chat app, LoRA distillation backend, and CI training-smoke workflow.
+
+| Prompt | Theme | Key artifacts |
+|--------|-------|----------------|
+| 43 | Colab triage training | `notebooks/colab_train_triage.ipynb`, `docs/reports/COLAB_TRAINING.md` |
+| 44 | Unify training paths | `run_triage_training()`, `scripts/sh/train_all.sh`, `router_retrain.py` |
+| 45 | Training API | `strata/api/routes/training.py`, `strata/jobs/handlers.py` |
+| 46 | Admin models UI | `ui/src/app/admin/models/page.tsx` |
+| 47 | Performance timeseries + eval runs | `/api/metrics/timeseries`, `/api/eval/run`, `ui/performance` |
+| 48 | User dashboard | `ui/src/app/app/` chat |
+| 49 | LoRA distillation | `LoRATrainer`, `notebooks/colab_distill_tier_b.ipynb` |
+| 50 | CI smoke | `.github/workflows/training-smoke.yml`, `tests/fixtures/colab_artifact_manifest.json` |
+
+---
+
 ## Prompt index maintenance
 
 `prompts.md` is now the canonical root-level prompt history.

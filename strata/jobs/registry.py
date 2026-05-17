@@ -3,15 +3,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import Any
 
-
-class JobResult(dict[str, Any]):
-    """Job execution result payload."""
-
-
-class JobHandler(Protocol):
-    async def handle(self, payload: dict[str, Any]) -> JobResult: ...
+from strata.jobs.types import JobHandler, JobResult
 
 
 @dataclass
@@ -44,13 +38,25 @@ def _stub_handler(name: str) -> JobHandler:
 
 
 def build_default_registry() -> JobRegistry:
+    from strata.jobs.handlers import (
+        DistillationCollectHandler,
+        DistillationEvaluateHandler,
+        DistillationTrainHandler,
+        EvalContinuousHandler,
+        RouterRetrainHandler,
+        TriageTrainingHandler,
+    )
+
     reg = JobRegistry()
+    reg.register("training.triage", TriageTrainingHandler())
+    reg.register("router.retrain", RouterRetrainHandler())
+    reg.register("distillation.collect", DistillationCollectHandler())
+    reg.register("distillation.train", DistillationTrainHandler())
+    reg.register("distillation.evaluate", DistillationEvaluateHandler())
+    reg.register("eval.continuous", EvalContinuousHandler())
+    reg.register("eval.run", EvalContinuousHandler())
     for job_type in (
-        "eval.continuous",
         "drift.check",
-        "distillation.collect",
-        "distillation.train",
-        "distillation.evaluate",
         "active.sample",
         "playbook.promote",
         "cost.forecast",

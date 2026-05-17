@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import os
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from strata.api.deps import get_resilience
+from strata.api.deps import get_job_worker, get_resilience
 from strata.api.routes import (
     admin,
     agent,
@@ -23,6 +25,7 @@ from strata.api.routes import (
     shadow,
     slo,
     traces,
+    training,
     webhooks_route,
     websocket,
 )
@@ -33,11 +36,21 @@ from strata.config import load_config
 from strata.paths import STRATA_CONFIG_PATH
 from strata.jobs.config_reload import reload_config as hot_reload_config
 
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    worker = get_job_worker()
+    await worker.start()
+    yield
+    await worker.stop()
+
+
 app = FastAPI(
     title="Strata Dashboard API",
     version="0.1.0",
     docs_url="/docs",
     redoc_url="/redoc",
+    lifespan=lifespan,
 )
 
 _origins = os.environ.get("STRATA_CORS_ORIGINS", "http://localhost:3000").split(",")
@@ -56,6 +69,7 @@ app.include_router(webhooks_route.router)
 app.include_router(traces.router)
 app.include_router(metrics.router)
 app.include_router(models.router)
+app.include_router(training.router)
 app.include_router(policies.router)
 app.include_router(playbooks.router)
 app.include_router(eval.router)
